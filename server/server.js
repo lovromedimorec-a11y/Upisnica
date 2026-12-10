@@ -77,7 +77,8 @@ function skeniraj(dpi) {
       const s = ((Date.now() - pocetak) / 1000).toFixed(1);
       const m = izlazTekst.match(/DATOTEKA:(.+)/);
       const ime = m ? path.basename(m[1].trim()) : "";
-      if (!e && ime && fs.existsSync(path.join(SKENOVI, ime))) { console.log("Sken gotov za " + s + " s: " + ime); return ok("/skenovi/" + ime); }
+      const v = izlazTekst.match(/VELICINA:(\d+)x(\d+)/);
+      if (!e && ime && fs.existsSync(path.join(SKENOVI, ime))) { console.log("Sken gotov za " + s + " s: " + ime); return ok({ url: "/skenovi/" + ime, w: v ? Number(v[1]) : 0, h: v ? Number(v[2]) : 0, dpi }); }
       const poruka = (greskaTekst || "").trim().split(/\r?\n/).filter(Boolean).pop() || (e && e.message) || "Skeniranje nije uspjelo.";
       console.log("Skeniranje nije uspjelo (" + s + " s): " + poruka + (izlazTekst.trim() ? " | " + izlazTekst.trim() : ""));
       ne(new Error(poruka));
@@ -101,7 +102,7 @@ function slozenTekst(t) {
   return out.replace(/\s+/g, " ").trim();
 }
 function prepoznaj(dpi) {
-  return skeniraj(dpi).then(url => new Promise((ok, ne) => {
+  return skeniraj(dpi).then(({ url }) => new Promise((ok, ne) => {
     const slika = path.join(SKENOVI, url.slice("/skenovi/".length));
     const izlaz = slika + ".txt";
     const pocetak = Date.now();
@@ -245,7 +246,7 @@ async function api(req, res, put) {
     const b = await citajJson(req);
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
-    try { return posalji(res, 200, { url: await skeniraj(dpi), okret: okretSkena() }); }
+    try { return posalji(res, 200, Object.assign(await skeniraj(dpi), { okret: okretSkena() })); }
     catch (e) { return posalji(res, 500, { greska: e.message }); }
   }
   if (req.method === "GET" && put.startsWith("/skenovi/")) {

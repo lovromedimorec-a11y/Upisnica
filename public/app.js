@@ -90,15 +90,17 @@ function zabiljeziPromjene(prije, sada) {
 function ucitajSliku(url) {
   return new Promise((ok, ne) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ne(new Error("Sken se ne može učitati.")); i.src = url; });
 }
-async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh }) {
+async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh, dpi }) {
   const slika = await ucitajSliku(url);
   const W = slika.naturalWidth, H = slika.naturalHeight;
   const cijela = document.createElement("canvas"); cijela.width = W; cijela.height = H;
   const c1 = cijela.getContext("2d");
   if (okret === 180) { c1.translate(W, H); c1.rotate(Math.PI); }
   c1.drawImage(slika, 0, 0);
-  const x = Math.round(cr.x0 / sw * W), y = Math.round(cr.y0 / sh * H);
-  const w = Math.max(1, Math.min(W - x, Math.round(cr.w / sw * W))), h = Math.max(1, Math.min(H - y, Math.round(cr.h / sh * H)));
+  // cm → točke: po DPI-ju skena (cijelo staklo), inače razmjerno plohi sw × sh.
+  const px = dpi ? (v => v / 2.54 * dpi) : null;
+  const x = Math.round(px ? px(cr.x0) : cr.x0 / sw * W), y = Math.round(px ? px(cr.y0) : cr.y0 / sh * H);
+  const w = Math.max(1, Math.min(W - x, Math.round(px ? px(cr.w) : cr.w / sw * W))), h = Math.max(1, Math.min(H - y, Math.round(px ? px(cr.h) : cr.h / sh * H)));
   const rez = document.createElement("canvas"); rez.width = w; rez.height = h;
   rez.getContext("2d").drawImage(cijela, x, y, w, h, 0, 0, w, h);
   const jpeg = rez.toDataURL("image/jpeg", 0.9);
@@ -144,7 +146,7 @@ async function pokreni() {
   window.TRENUTNI = stanje.prijavljen;
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
   window.OCR = () => zahtjev("/api/ocr", {}); // sken stražnje korice + Windows OCR na poslužitelju
-  window.SKENER = dpi => zahtjev("/api/skeniraj", { dpi: Number(dpi) }).then(d => ({ url: d.url, okret: d.okret || 0 })); // pravi skener preko poslužitelja (Windows WIA)
+  window.SKENER = dpi => zahtjev("/api/skeniraj", { dpi: Number(dpi) }).then(d => ({ url: d.url, okret: d.okret || 0, w: d.w, h: d.h, dpi: d.dpi })); // pravi skener preko poslužitelja (Windows WIA)
   const podaci = await zahtjev("/api/podaci");
   pokreniUpisnicu(stanje.prijavljen, podaci);
 }

@@ -1,7 +1,6 @@
 ﻿# Skeniranje preko Windows WIA (Windows Image Acquisition).
 # Radi sa skenerima koji imaju WIA upravljački program, npr. Canon CanoScan LiDE 400.
-# Skenira se samo gornji lijevi dio stakla, 20,8 × 29,7 cm (omjer okvira Skener u Upisnici, 7:10),
-# jer knjiga uvijek leži u gornjem lijevom kutu.
+# Skenira se cijelo staklo; okvir Skener u Upisnici prikazuje dio 20,8 × 29,7 cm (7:10) od kuta u kojem leži knjiga.
 #
 # Poziva ga server/server.js:  powershell -File skener.ps1 -Dpi 75 -Izlaz C:\...\sken   (nastavak dodaje skripta)
 param(
@@ -38,21 +37,18 @@ try {
   Postavi $stavka 6146 1                     # boja
   Postavi $stavka 6147 $Dpi                  # vodoravna razlučivost
   Postavi $stavka 6148 $Dpi                  # okomita razlučivost
-  $sirina = [int][math]::Round(20.8 / 2.54 * $Dpi)
-  $visina = [int][math]::Round(29.7 / 2.54 * $Dpi)
-  $pocX = 0; $pocY = 0
-  if ($Okret -eq 180) {
-    # Sken se u prikazu okreće za 180°, pa se uzima suprotni kut stakla (knjiga stoji u gornjem desnom kutu).
-    $maxX = $sirina; $maxY = $visina
-    foreach ($p in $stavka.Properties) {
-      try { if ($p.PropertyID -eq 6151) { $maxX = [int]$p.SubTypeMax } elseif ($p.PropertyID -eq 6152) { $maxY = [int]$p.SubTypeMax } } catch { }
-    }
-    $pocX = [math]::Max(0, $maxX - $sirina); $pocY = [math]::Max(0, $maxY - $visina)
+  # Skenira se cijelo staklo. Aplikacija iz skena sama uzima dio 20,8 × 29,7 cm od kuta u kojem
+  # leži knjiga (uz okret), računajući po DPI-ju, pa rub stakla ne može odrezati knjigu.
+  $maxX = $null; $maxY = $null
+  foreach ($p in $stavka.Properties) {
+    try { if ($p.PropertyID -eq 6151) { $maxX = [int]$p.SubTypeMax } elseif ($p.PropertyID -eq 6152) { $maxY = [int]$p.SubTypeMax } } catch { }
   }
-  Postavi $stavka 6149 $pocX                 # početak X
-  Postavi $stavka 6150 $pocY                 # početak Y
-  Postavi $stavka 6151 $sirina               # širina u točkama
-  Postavi $stavka 6152 $visina               # visina u točkama
+  if ($maxX -eq $null) { $maxX = [int][math]::Round(21.6 / 2.54 * $Dpi) }
+  if ($maxY -eq $null) { $maxY = [int][math]::Round(29.7 / 2.54 * $Dpi) }
+  Postavi $stavka 6149 0                     # početak X
+  Postavi $stavka 6150 0                     # početak Y
+  Postavi $stavka 6151 $maxX                 # širina u točkama (cijelo staklo)
+  Postavi $stavka 6152 $maxY                 # visina u točkama (cijelo staklo)
 
   $faza = "skeniranje"
   try { $slika = $stavka.Transfer($JPEG) } catch { $faza = "skeniranje (zadani format)"; $slika = $stavka.Transfer() }
@@ -67,6 +63,7 @@ try {
   if (Test-Path $datoteka) { Remove-Item $datoteka }
   $slika.SaveFile($datoteka)
   Write-Output ("DATOTEKA:" + $datoteka)
+  Write-Output ("VELICINA:" + $slika.Width + "x" + $slika.Height)
   Write-Output "OK"
 } catch {
   $poruka = $_.Exception.Message
