@@ -1299,8 +1299,8 @@ class Component extends DCLogic {
     var fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
     var cr = this.state.cr;
     if (!cr) return { x: fx * SW, y: fy * SH };
-    var s = Math.min(SW / cr.w, SH / cr.h);
-    return { x: cr.x0 + fx * SW / s, y: cr.y0 + fy * SH / s };
+    var s = Math.min(SW / cr.w, SH / cr.h), ox = (SW - cr.w * s) / 2, oy = (SH - cr.h * s) / 2; // izrezana korica centrirana u okviru
+    return { x: cr.x0 + (fx * SW - ox) / s, y: cr.y0 + (fy * SH - oy) / s };
   }
   scanClickAt(e){
     var st = this.state; var n = st.slot || 1; var c = st.cover;
@@ -1401,9 +1401,10 @@ class Component extends DCLogic {
     var st = this.state; var c = st.cover; var o = { hint: "" };
     if (!c || !c.raw) return o;
     var cr = st.cr; var s = cr ? Math.min(SW / cr.w, SH / cr.h) : 1;
-    var dx = function(x){ return cr ? (x - cr.x0) * s / SW * 100 : x / SW * 100; };
-    var dy = function(y){ return cr ? (y - cr.y0) * s / SH * 100 : y / SH * 100; };
-    o.tf = cr ? ("scale(" + s + ") translate(" + (-cr.x0 / SW * 100) + "%, " + (-cr.y0 / SH * 100) + "%)") : "none";
+    var ox = cr ? (SW - cr.w * s) / 2 : 0, oy = cr ? (SH - cr.h * s) / 2 : 0; // izrezana korica centrirana u okviru
+    var dx = function(x){ return cr ? (ox + (x - cr.x0) * s) / SW * 100 : x / SW * 100; };
+    var dy = function(y){ return cr ? (oy + (y - cr.y0) * s) / SH * 100 : y / SH * 100; };
+    o.tf = cr ? ("translate(" + (ox / SW * 100) + "%, " + (oy / SH * 100) + "%) scale(" + s + ") translate(" + (-cr.x0 / SW * 100) + "%, " + (-cr.y0 / SH * 100) + "%)") : "none";
     o.clip = cr ? ("inset(" + (cr.y0 / SH * 100) + "% " + ((SW - cr.x0 - cr.w) / SW * 100) + "% " + ((SH - cr.y0 - cr.h) / SH * 100) + "% " + (cr.x0 / SW * 100) + "%)") : "none";
     o.bookCls = "rbook th c" + (c.c || 0); o.bw = c.bw / SW * 100; o.bh = c.bh / SH * 100; o.sp = c.sp / c.bw * 100;
     o.img = c.img || ""; o.noImg = !c.img; o.imgTf = c.okret ? "rotate(" + c.okret + "deg)" : "none"; o.imgW = (c.iw || SW) / SW * 100; o.imgH = (c.ih || SH) / SH * 100;
