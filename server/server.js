@@ -8,6 +8,8 @@ const fs = require("fs");
 const path = require("path");
 const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
+const { execFile } = require("child_process");
+const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT) || 8080;
 // Zadano je aplikacija dostupna samo na ovom računalu. Za pristup s drugih računala
@@ -15,6 +17,27 @@ const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.MREZA === "1" ? "0.0.0.0" : "127.0.0.1";
 const JAVNO = path.join(__dirname, "..", "public");
 const SKICA = path.join(__dirname, "..", "sucelje", "Upisnica.dc.html");
+const SKENOVI = path.join(__dirname, "..", "podaci", "skenovi");
+fs.mkdirSync(SKENOVI, { recursive: true });
+
+// Skeniranje: PowerShell skripta upravlja skenerom preko Windows WIA i sprema JPEG u podaci/skenovi.
+let skeniranjeUTijeku = false;
+function skeniraj(dpi) {
+  return new Promise((ok, ne) => {
+    if (process.platform !== "win32") return ne(new Error("Skener radi samo kad aplikacija radi na Windowsima, na računalu na koje je skener spojen."));
+    if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
+    skeniranjeUTijeku = true;
+    const ime = Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".jpg";
+    const izlaz = path.join(SKENOVI, ime);
+    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz],
+      { timeout: 180000, windowsHide: true, encoding: "utf8" },
+      (e, stdout, stderr) => {
+        skeniranjeUTijeku = false;
+        if (e || !fs.existsSync(izlaz)) return ne(new Error((stderr || "").trim().split(/\r?\n/).pop() || "Skeniranje nije uspjelo."));
+        ok("/skenovi/" + ime);
+      });
+  });
+}
 
 const VRSTE = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
 
@@ -99,6 +122,18 @@ async function api(req, res, put) {
     (b.kalkulacije || []).forEach(k => baza.spremiKalkulaciju(k));
     return posalji(res, 200, { ok: true });
   }
+  if (req.method === "POST" && put === "/api/skeniraj") {
+    const b = await citajJson(req);
+    const dpi = Number(b.dpi);
+    if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
+    try { return posalji(res, 200, { url: await skeniraj(dpi) }); }
+    catch (e) { return posalji(res, 500, { greska: e.message }); }
+  }
+  if (req.method === "GET" && put.startsWith("/skenovi/")) {
+    const ime = put.slice("/skenovi/".length);
+    if (!/^[\w-]+\.jpg$/.test(ime)) return posalji(res, 404, { greska: "Nema skena." });
+    return fs.readFile(path.join(SKENOVI, ime), (e, d) => e ? posalji(res, 404, { greska: "Nema skena." }) : posalji(res, 200, d, "image/jpeg"));
+  }
   if (req.method === "POST" && put === "/api/djelatnici") {
     if (!ja.admin) return posalji(res, 403, { greska: "Samo administrator dodaje djelatnike." });
     const b = await citajJson(req);
@@ -125,7 +160,7 @@ const server = http.createServer(async (req, res) => {
   let put;
   try { put = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { return posalji(res, 400, "Neispravna adresa", "text/plain"); }
   try {
-    if (put.startsWith("/api/")) return await api(req, res, put);
+    if (put.startsWith("/api/") || put.startsWith("/skenovi/")) return await api(req, res, put);
     if (req.method !== "GET") return posalji(res, 405, "Nije dopušteno", "text/plain");
     return datoteka(res, put);
   } catch (e) {

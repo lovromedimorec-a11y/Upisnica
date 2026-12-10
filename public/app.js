@@ -120,6 +120,7 @@ async function pokreni() {
     return;
   }
   window.TRENUTNI = stanje.prijavljen;
+  window.SKENER = dpi => zahtjev("/api/skeniraj", { dpi: Number(dpi) }).then(d => d.url); // pravi skener preko poslužitelja (Windows WIA)
   const podaci = await zahtjev("/api/podaci");
   pokreniUpisnicu(stanje.prijavljen, podaci);
 }

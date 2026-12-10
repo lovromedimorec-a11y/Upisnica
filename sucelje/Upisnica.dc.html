@@ -407,6 +407,10 @@ body:has(.root.lt){background:#f5f3ee}
         <div class="{{ scanCls }}" onClick="{{ scanClick }}" onMouseMove="{{ scanMove }}" onMouseLeave="{{ scanLeave }}" title="{{ scanTitle }}" style="position: relative; height: calc(900px - 272px); min-height: 418px; aspect-ratio: 7 / 10; align-self: center; flex-shrink: 0; box-sizing: border-box; border-radius: 6px; background: var(--k1); border: 1px dashed var(--k13); display: flex; align-items: center; justify-content: center; overflow: hidden;">
           <sc-if value="{{ showRaw }}" hint-placeholder-val="{{ false }}">
             <div class="scv" style="transform: {{ rw.tf }}; clip-path: {{ rw.clip }};">
+              <sc-if value="{{ rw.img }}" hint-placeholder-val="{{ false }}">
+                <img src="{{ rw.img }}" alt="Sken" draggable="false" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none;">
+              </sc-if>
+              <sc-if value="{{ rw.noImg }}" hint-placeholder-val="{{ true }}">
               <div class="{{ rw.bookCls }}" style="width: {{ rw.bw }}%; height: {{ rw.bh }}%;">
                 <div class="rspine" style="width: {{ rw.sp }}%; background: inherit;"><b>{{ rw.spTxt }}</b></div>
                 <div class="rcover">
@@ -414,6 +418,7 @@ body:has(.root.lt){background:#f5f3ee}
                   <div style="font-size: 18px; font-weight: 700; line-height: 1.1; margin-top: 5px;">{{ rw.naslov }}</div>
                 </div>
               </div>
+              </sc-if>
             </div>
             <sc-if value="{{ rw.showBox }}" hint-placeholder-val="{{ false }}">
               <div class="cbox" style="left: {{ rw.bx }}%; top: {{ rw.by }}%; width: {{ rw.bwid }}%; height: {{ rw.bhei }}%;"></div>
@@ -1395,6 +1400,7 @@ class Component extends DCLogic {
     o.tf = cr ? ("scale(" + s + ") translate(" + (-cr.x0 / SW * 100) + "%, " + (-cr.y0 / SH * 100) + "%)") : "none";
     o.clip = cr ? ("inset(" + (cr.y0 / SH * 100) + "% " + ((SW - cr.x0 - cr.w) / SW * 100) + "% " + ((SH - cr.y0 - cr.h) / SH * 100) + "% " + (cr.x0 / SW * 100) + "%)") : "none";
     o.bookCls = "rbook th c" + (c.c || 0); o.bw = c.bw / SW * 100; o.bh = c.bh / SH * 100; o.sp = c.sp / c.bw * 100;
+    o.img = c.img || ""; o.noImg = !c.img;
     o.spTxt = (c.naslov || "").toUpperCase(); o.naslov = (c.naslov || "").toUpperCase(); o.autor = String(c.autor || "").toUpperCase();
     var m = st.mouse; o.showBox = false; o.showLine = false; o.showSet = false;
     if (st.scan) return o;
@@ -1424,6 +1430,16 @@ class Component extends DCLogic {
       this.setState({ scan: "warm", extras: x0, crop: false, status: "Pokrećem skener (sken " + n + ")…", kind: "info" });
       setTimeout(function(){ var x = Object.assign({}, self.state.extras || {}); x[n] = page; self.setState({ scan: "sweep", extras: x, status: "Skeniranje (sken " + n + ") na " + dx + " DPI…", kind: "info" }); }, 800);
       setTimeout(function(){ self.setState({ scan: null, status: "Sken " + n + " spremljen (" + dx + " DPI). Za sljedeći odaberite broj ispod okvira.", kind: "ok" }); }, 800 + durx + 100);
+      return;
+    }
+    // Pravi skener (u radećoj aplikaciji window.SKENER skenira preko poslužitelja); u skici ostaje simulacija.
+    if (typeof window !== "undefined" && window.SKENER) {
+      this.setState({ scan: "warm", cover: null, crop: false, cr: null, spine: null, cstart: null, cmode: null, status: "Skeniranje na " + st.dpi + " DPI…", kind: "info" });
+      window.SKENER(st.dpi).then(function(url){
+        self.setState({ scan: null, cover: { raw: true, img: url, naslov: f.naslov || "", autor: f.autor || "", c: 2, src: "skenirana na " + st.dpi + " DPI", bw: SW, bh: SH, sp: 0 }, cmode: "crop", status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite donji desni kut korice.", kind: "ok" });
+      }, function(err){
+        self.setState({ scan: null, status: (err && err.message) || "Skeniranje nije uspjelo.", kind: "warn" });
+      });
       return;
     }
     var dur = {"75":1600,"150":2600,"300":4000,"600":6500}[st.dpi] || 1600;
