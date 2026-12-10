@@ -20,6 +20,32 @@ const SKICA = path.join(__dirname, "..", "sucelje", "Upisnica.dc.html");
 const SKENOVI = path.join(__dirname, "..", "podaci", "skenovi");
 fs.mkdirSync(SKENOVI, { recursive: true });
 
+// Naslovnice: izrezana naslovnica čeka u podaci/naslovnice-cekanje/<kalkulacija>/<šifra>.jpg
+// i tek kad se kalkulacija završi prelazi u podaci/naslovnice/<šifra>.jpg, i to samo ako je
+// artikl još u kalkulaciji (Lovro, 10. 12.). Sirovi skenovi brišu se nakon reza ili nakon 24 sata.
+const CEKANJE = path.join(__dirname, "..", "podaci", "naslovnice-cekanje");
+const NASLOVNICE = path.join(__dirname, "..", "podaci", "naslovnice");
+fs.mkdirSync(CEKANJE, { recursive: true });
+fs.mkdirSync(NASLOVNICE, { recursive: true });
+for (const f of fs.readdirSync(SKENOVI)) {
+  const p = path.join(SKENOVI, f);
+  try { if (Date.now() - fs.statSync(p).mtimeMs > 24 * 3600 * 1000) fs.unlinkSync(p); } catch (e) { }
+}
+const SIFRA = /^[\w-]{1,40}$/;
+function zavrsiNaslovnice(k) {
+  const mapa = path.join(CEKANJE, String(Number(k.id)));
+  if (!fs.existsSync(mapa)) return;
+  const sifre = new Set((k.items || []).map(a => String(a.sku)));
+  let n = 0;
+  for (const f of fs.readdirSync(mapa)) {
+    const sku = f.replace(/\.jpg$/, "");
+    if (sifre.has(sku) && SIFRA.test(sku)) { fs.copyFileSync(path.join(mapa, f), path.join(NASLOVNICE, sku + ".jpg")); n++; }
+  }
+  fs.rmSync(mapa, { recursive: true, force: true });
+  console.log("Kalkulacija " + k.id + " završena: spremljeno naslovnica " + n + ".");
+}
+function odbaciNaslovnice(id) { fs.rmSync(path.join(CEKANJE, String(Number(id))), { recursive: true, force: true }); }
+
 // Postavke skenera za ovo računalo (podaci/skener.json). Skeneri kreću s različitih strana stakla,
 // pa se sken po potrebi okreće: "okret": 0 (zadano) ili 180 (npr. Canon CanoScan LiDE 400).
 const POSTAVKE_SKENERA = path.join(__dirname, "..", "podaci", "skener.json");
@@ -142,8 +168,32 @@ async function api(req, res, put) {
       (b.obrisaneKalkulacije || []).forEach(id => baza.obrisiKalkulaciju(id));
       Object.keys(b.postavke || {}).forEach(k => { if (POSTAVKE.includes(k) || k === "nextSku" || k === "nextK") baza.spremiPostavku(k, b.postavke[k]); });
     });
-    (b.kalkulacije || []).forEach(k => baza.spremiKalkulaciju(k));
+    (b.obrisaneKalkulacije || []).forEach(id => odbaciNaslovnice(id));
+    (b.kalkulacije || []).forEach(k => {
+      const prije = baza.statusKalkulacije(k.id);
+      baza.spremiKalkulaciju(k);
+      if (k.status === "Završena" && prije !== "Završena") zavrsiNaslovnice(k);
+    });
     return posalji(res, 200, { ok: true });
+  }
+  if (req.method === "POST" && put === "/api/naslovnica") {
+    const b = await citajJson(req);
+    const kalk = Number(b.kalk), sku = String(b.sku || "");
+    if (!Number.isInteger(kalk) || !SIFRA.test(sku)) return posalji(res, 400, { greska: "Neispravna kalkulacija ili šifra." });
+    if (baza.statusKalkulacije(kalk) === "Završena") return posalji(res, 409, { greska: "Kalkulacija je već završena." });
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.jpeg || ""));
+    if (!m) return posalji(res, 400, { greska: "Naslovnica mora biti JPEG." });
+    const mapa = path.join(CEKANJE, String(kalk));
+    fs.mkdirSync(mapa, { recursive: true });
+    fs.writeFileSync(path.join(mapa, sku + ".jpg"), Buffer.from(m[1], "base64"));
+    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
+    if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {});
+    return posalji(res, 200, { ok: true });
+  }
+  if (req.method === "GET" && put.startsWith("/naslovnice/")) {
+    const m = /^\/naslovnice\/([\w-]{1,40})\.jpg$/.exec(put);
+    if (!m) return posalji(res, 404, { greska: "Nema naslovnice." });
+    return fs.readFile(path.join(NASLOVNICE, m[1] + ".jpg"), (e, d) => e ? posalji(res, 404, { greska: "Nema naslovnice." }) : posalji(res, 200, d, "image/jpeg"));
   }
   if (req.method === "POST" && put === "/api/skeniraj") {
     const b = await citajJson(req);
@@ -185,7 +235,7 @@ const server = http.createServer(async (req, res) => {
   let put;
   try { put = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { return posalji(res, 400, "Neispravna adresa", "text/plain"); }
   try {
-    if (put.startsWith("/api/") || put.startsWith("/skenovi/")) return await api(req, res, put);
+    if (put.startsWith("/api/") || put.startsWith("/skenovi/") || put.startsWith("/naslovnice/")) return await api(req, res, put);
     if (req.method !== "GET") return posalji(res, 405, "Nije dopušteno", "text/plain");
     return datoteka(res, put);
   } catch (e) {

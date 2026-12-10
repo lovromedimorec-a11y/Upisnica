@@ -785,7 +785,11 @@ class Component extends DCLogic {
   }
   back(){ var st = this.state; if (!st.hist.length) { this.setState({ status: "Nema prethodnog prozora.", kind: "info" }); return; } var prev = st.hist[st.hist.length - 1]; this.setState({ view: prev.view, curK: prev.curK, hist: st.hist.slice(0, -1), fwd: st.fwd.concat([{view: st.view, curK: st.curK}]), status: "", sug: {open:false, field:"", items:[], idx:0} }); if (prev.view === "upis") this.focus("naslov"); }
   forward(){ var st = this.state; if (!st.fwd.length) { this.setState({ status: "Nema sljedećeg prozora.", kind: "info" }); return; } var nx = st.fwd[st.fwd.length - 1]; this.setState({ view: nx.view, curK: nx.curK, fwd: st.fwd.slice(0, -1), hist: st.hist.concat([{view: st.view, curK: st.curK}]), status: "", sug: {open:false, field:"", items:[], idx:0} }); if (nx.view === "upis") this.focus("naslov"); }
-  addToKalk(entry){ entry = Object.assign({}, entry, { prod: money(entry.prod) }); var id = this.state.curK; this.setState({ kalks: this.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {items: [entry].concat(k.items)}) : k; }) }); }
+  addToKalk(entry){ entry = Object.assign({}, entry, { prod: money(entry.prod) }); var id = this.state.curK; this.setState({ kalks: this.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {items: [entry].concat(k.items)}) : k; }) });
+    // Radeća aplikacija: izrezana naslovnica čeka uz kalkulaciju i trajno se sprema tek kad se kalkulacija završi (Lovro, 10. 12.).
+    var c = this.state.cover;
+    if (typeof window !== "undefined" && window.NASLOVNICA && c && c.img && this.state.cr) window.NASLOVNICA({ kalk: id, sku: entry.sku, url: c.img, okret: c.okret || 0, cr: this.state.cr, sw: SW, sh: SH });
+  }
   editSku(sku){
     var r = this.state.db.filter(function(x){ return x.sku === sku; })[0];
     if (!r) { this.setState({ status: "Artikl " + sku + " nije u probnoj bazi.", kind: "info" }); return; }

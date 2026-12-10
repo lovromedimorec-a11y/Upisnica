@@ -57,6 +57,7 @@ async function posalji() {
     paket.kalkulacije.forEach(k => { if (!red.kalkulacije.has(k.id)) red.kalkulacije.set(k.id, k); });
     paket.obrisaneKalkulacije.forEach(id => red.obrisane.add(id));
     red.postavke = Object.assign({}, paket.postavke, red.postavke);
+    banner.textContent = "Spremanje nije uspjelo, pokušavam ponovo…";
     banner.style.display = "block";
     setTimeout(zakazi, 3000);
   } finally { salje = false; }
@@ -81,6 +82,27 @@ function zabiljeziPromjene(prije, sada) {
   }
   TRAJNE_POSTAVKE.forEach(k => { if (prije[k] !== sada[k] && sada[k] !== undefined) red.postavke[k] = sada[k]; });
   if (red.artikli.size || red.kalkulacije.size || red.obrisane.size || Object.keys(red.postavke).length) zakazi();
+}
+
+// ---------- naslovnica ----------
+// Iz skena se izreže rez (hrbat i korica, u cm na plohi 20,8 × 29,7), uz okret skenera,
+// i šalje se poslužitelju kao JPEG. Poslužitelj ga drži uz kalkulaciju dok se ona ne završi.
+function ucitajSliku(url) {
+  return new Promise((ok, ne) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ne(new Error("Sken se ne može učitati.")); i.src = url; });
+}
+async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh }) {
+  const slika = await ucitajSliku(url);
+  const W = slika.naturalWidth, H = slika.naturalHeight;
+  const cijela = document.createElement("canvas"); cijela.width = W; cijela.height = H;
+  const c1 = cijela.getContext("2d");
+  if (okret === 180) { c1.translate(W, H); c1.rotate(Math.PI); }
+  c1.drawImage(slika, 0, 0);
+  const x = Math.round(cr.x0 / sw * W), y = Math.round(cr.y0 / sh * H);
+  const w = Math.max(1, Math.min(W - x, Math.round(cr.w / sw * W))), h = Math.max(1, Math.min(H - y, Math.round(cr.h / sh * H)));
+  const rez = document.createElement("canvas"); rez.width = w; rez.height = h;
+  rez.getContext("2d").drawImage(cijela, x, y, w, h, 0, 0, w, h);
+  const jpeg = rez.toDataURL("image/jpeg", 0.9);
+  await zahtjev("/api/naslovnica", { kalk, sku, jpeg, sken: url });
 }
 
 // ---------- prijava ----------
@@ -120,6 +142,7 @@ async function pokreni() {
     return;
   }
   window.TRENUTNI = stanje.prijavljen;
+  window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
   window.SKENER = dpi => zahtjev("/api/skeniraj", { dpi: Number(dpi) }).then(d => ({ url: d.url, okret: d.okret || 0 })); // pravi skener preko poslužitelja (Windows WIA)
   const podaci = await zahtjev("/api/podaci");
   pokreniUpisnicu(stanje.prijavljen, podaci);

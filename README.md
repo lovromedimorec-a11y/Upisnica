@@ -31,7 +31,7 @@ Datoteka `podaci/skener.json` vrijedi za računalo na kojem je skener spojen. Za
 
 ### Gdje su podaci
 
-Sve je u jednoj datoteci: `podaci/upisnica.sqlite`. Za sigurnosnu kopiju dovoljno je kopirati tu datoteku dok aplikacija ne radi. Mapa `podaci/` se ne sprema na GitHub.
+Artikli i kalkulacije su u datoteci `podaci/upisnica.sqlite`, a naslovnice u mapi `podaci/naslovnice/` (jedna JPEG datoteka po šifri artikla). Naslovnica se trajno sprema tek kad se kalkulacija završi; do tada čeka u `podaci/naslovnice-cekanje/`, a za artikle uklonjene iz kalkulacije se odbacuje. Za sigurnosnu kopiju dovoljno je kopirati cijelu mapu `podaci` dok aplikacija ne radi. Mapa `podaci/` se ne sprema na GitHub.
 
 Pri prvom pokretanju baza se puni stvarnim artiklima iz izvoza (Znanje, Algoritam). **Nabavna cijena se nigdje ne učitava ni ne sprema**: to je poslovna tajna i ostaje samo u sustavu izvođača.
 

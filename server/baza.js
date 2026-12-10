@@ -148,6 +148,8 @@ function spremiKalkulaciju(k) {
 
 function obrisiKalkulaciju(id) { db.prepare("DELETE FROM kalkulacije WHERE id = ?").run(Number(id)); }
 
+function statusKalkulacije(id) { const r = db.prepare("SELECT status FROM kalkulacije WHERE id = ?").get(Number(id)); return r ? r.status : null; }
+
 function sveKalkulacije() { return db.prepare("SELECT podaci FROM kalkulacije ORDER BY id DESC").all().map(r => JSON.parse(r.podaci)); }
 
 // ---------- postavke ----------
@@ -174,6 +176,6 @@ function uTransakciji(fn) {
 module.exports = {
   brojDjelatnika, dodajDjelatnika, popisDjelatnika, prijava, sesija, odjava,
   spremiArtikl, sviArtikli, brojArtikala,
-  spremiKalkulaciju, obrisiKalkulaciju, sveKalkulacije,
+  spremiKalkulaciju, obrisiKalkulaciju, sveKalkulacije, statusKalkulacije,
   postavka, spremiPostavku, sljedeciBrojevi, uTransakciji,
 };
