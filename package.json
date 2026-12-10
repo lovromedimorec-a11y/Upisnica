@@ -1,0 +1,11 @@
+{
+  "name": "upisnica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Upisnica – radeća referentna aplikacija za unos knjiga (Knjiga.hr)",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/server.js",
+    "djelatnik": "node server/dodaj-djelatnika.js"
+  }
+}

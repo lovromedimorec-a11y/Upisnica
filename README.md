@@ -1,1 +1,56 @@
 # Upisnica
+
+Radeća referentna aplikacija za unos knjiga u antikvarijatu Knjiga.hr.
+
+Upisnica nije zamjena za postojeći admin. Ona je živi uzorak: pokazuje točno kako unos knjiga treba izgledati i raditi, a izvođač je preslikava u svoj sustav. Raspored, kućice, redoslijed tipke Tab, prijedlozi, pravila zaključavanja i indeksiranja moraju u preslici biti jednaki ovoj aplikaciji.
+
+## Pokretanje (Windows)
+
+1. Instalirajte **Node.js LTS** (verzija 22.13 ili novija) s <https://nodejs.org>. Dovoljno je jednom.
+2. Preuzmite ovaj repozitorij (na GitHubu: zeleni gumb **Code → Download ZIP**) i raspakirajte ga, npr. u `C:\Upisnica`.
+3. Dvaput kliknite **`pokreni.bat`**. Otvorit će se crni prozor (poslužitelj) i preglednik na adresi <http://localhost:8080>.
+4. Pri prvom pokretanju upišite svoje ime i PIN (4–8 znamenki). Taj djelatnik je administrator.
+
+Dok radite, crni prozor mora ostati otvoren. Zatvaranjem prozora aplikacija se gasi, a svi podaci ostaju spremljeni.
+
+### Dodavanje djelatnika
+
+U mapi aplikacije otvorite naredbeni redak i upišite:
+
+```
+node server/dodaj-djelatnika.js "Ime Prezime" 1234
+```
+
+### Pristup s drugih računala u radnji
+
+Zadano je aplikacija dostupna samo na računalu na kojem radi. Da je otvore i druga računala u istoj mreži, pokrenite je s `set MREZA=1` prije `node server\server.js`, a na drugim računalima otvorite `http://<ime-ili-IP-računala>:8080`.
+
+### Gdje su podaci
+
+Sve je u jednoj datoteci: `podaci/upisnica.sqlite`. Za sigurnosnu kopiju dovoljno je kopirati tu datoteku dok aplikacija ne radi. Mapa `podaci/` se ne sprema na GitHub.
+
+Pri prvom pokretanju baza se puni stvarnim artiklima iz izvoza (Znanje, Algoritam). **Nabavna cijena se nigdje ne učitava ni ne sprema**: to je poslovna tajna i ostaje samo u sustavu izvođača.
+
+## Za izvođača: kako je aplikacija građena
+
+| Dio | Datoteka | Što radi |
+|---|---|---|
+| Sučelje i logika | `sucelje/Upisnica.dc.html` | Jedini izvor sučelja: CSS, HTML predložak i sva pravila unosa (klasa `Component`). Ista datoteka pokreće i skicu u Claudeu. |
+| Pretvorba | `server/pretvorba.js` | Prevodi predložak (`{{ ime }}`, `<sc-if>`, `<sc-for>`) u Preact/htm. Ništa ne mijenja u pravilima. |
+| Pokretanje u pregledniku | `public/app.js` | Prijava, učitavanje iz baze, spremanje promjena, skaliranje plohe 1440×900. |
+| Poslužitelj | `server/server.js` | Node.js bez dodatnih paketa; JSON API pod `/api/`. |
+| Baza | `server/baza.js` | SQLite (ugrađen u Node.js). Tablice: `djelatnici`, `sesije`, `artikli`, `kalkulacije`, `stavke`, `postavke`. |
+
+Najvažnija pravila (sva su u `sucelje/Upisnica.dc.html`):
+
+- **Prikaz:** radna ploha je uvijek 1440×900 i samo se razmjerno skalira. Nema prilagodljivog preslagivanja.
+- **Indeksiranje:** novi autor ili izdavač upisuje se u trajni popis tek kad se kalkulacija završi, i samo ako ga još koristi neki artikl te kalkulacije (`pendAut`, `pendIzd` → `autoriNovi`, `izdNovi`).
+- **Zaključavanje kućica:** klik na naziv kućice; zaključana vrijednost prenosi se na sljedeći artikl.
+- **Tijek:** Popis kalkulacija → Kalkulacija → Upisnica.
+
+### Što je u ovoj verziji još simulirano
+
+- Pretraga vanjskih kataloga (NSK, KGZ, Google Books, Open Library) radi nad malim ugrađenim uzorkom.
+- Skener, OCR i AI prijedlozi prikazuju zamišljeni rezultat. Pravi skener dolazi u sljedećoj verziji.
+- Šifre artikala i brojeve kalkulacija dodjeljuje preglednik. U pravom sustavu mora ih dodjeljivati poslužitelj, da dva računala ne dobiju isti broj.
+- Promjene s jednog računala druga računala vide tek nakon osvježavanja (F5).

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Upisnica – Knjiga.hr</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/sucelje.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1117; }
+  /* Radna ploha je uvijek 1440×900 i samo se razmjerno skalira (vidi specifikaciju, „Prikaz na različitim ekranima”). */
+  #ploha { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; }
+  #odjava { position: absolute; left: 12px; bottom: 12px; width: 176px; z-index: 50; font: 500 12px/1.3 Inter, system-ui, sans-serif; color: #8b90a0; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #odjava button { font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 6px; padding: 3px 8px; cursor: pointer; opacity: .8; }
+  #spremanje { position: absolute; right: 16px; bottom: 12px; z-index: 50; font: 600 12px Inter, system-ui, sans-serif; padding: 6px 10px; border-radius: 6px; background: #b42318; color: #fff; display: none; }
+  .prijava { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Inter, system-ui, sans-serif; color: #e6e8ef; }
+  .prijava form { width: 340px; padding: 28px; border-radius: 12px; background: #171a23; border: 1px solid #2a2f3d; display: flex; flex-direction: column; gap: 12px; }
+  .prijava h1 { margin: 0 0 4px; font-size: 22px; }
+  .prijava p { margin: 0; font-size: 13px; color: #9aa0b2; }
+  .prijava label { font-size: 12px; font-weight: 600; color: #9aa0b2; }
+  .prijava input, .prijava select { height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #2a2f3d; background: #0f1117; color: inherit; font: 15px Inter, system-ui, sans-serif; }
+  .prijava button { height: 42px; border: 0; border-radius: 8px; background: #6d5df6; color: #fff; font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; }
+  .prijava .greska { color: #ff8a80; font-size: 13px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div id="ploha"></div>
+<div id="spremanje">Spremanje nije uspjelo, pokušavam ponovo…</div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

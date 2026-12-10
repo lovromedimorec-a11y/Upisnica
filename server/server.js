@@ -1,0 +1,140 @@
+// Upisnica – lokalni poslužitelj.
+// Pokretanje: node server/server.js   (ili dvoklik na pokreni.bat na Windowsima)
+// Zatim u pregledniku: http://localhost:8080
+"use strict";
+process.removeAllListeners("warning"); // SQLite u Node.js javlja "experimental" upozorenje
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const baza = require("./baza");
+const { pretvori } = require("./pretvorba");
+
+const PORT = Number(process.env.PORT) || 8080;
+// Zadano je aplikacija dostupna samo na ovom računalu. Za pristup s drugih računala
+// u lokalnoj mreži pokrenite s MREZA=1 (vidi README).
+const HOST = process.env.MREZA === "1" ? "0.0.0.0" : "127.0.0.1";
+const JAVNO = path.join(__dirname, "..", "public");
+const SKICA = path.join(__dirname, "..", "sucelje", "Upisnica.dc.html");
+
+const VRSTE = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
+
+// Sučelje se prevodi iz skice pri prvom zahtjevu i ponovo kad se skica promijeni.
+let prijevod = null, prijevodVrijeme = 0;
+function sucelje() {
+  const t = fs.statSync(SKICA).mtimeMs;
+  if (!prijevod || t !== prijevodVrijeme) { prijevod = pretvori(SKICA); prijevodVrijeme = t; }
+  return prijevod;
+}
+
+function posalji(res, status, tijelo, vrsta, dodatno) {
+  res.writeHead(status, Object.assign({ "Content-Type": vrsta || "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }, dodatno || {}));
+  res.end(typeof tijelo === "string" || Buffer.isBuffer(tijelo) ? tijelo : JSON.stringify(tijelo));
+}
+
+function kolacic(req, ime) {
+  const m = (req.headers.cookie || "").split(/;\s*/).find(c => c.startsWith(ime + "="));
+  return m ? decodeURIComponent(m.slice(ime.length + 1)) : null;
+}
+
+function citajJson(req) {
+  return new Promise((ok, ne) => {
+    if (!/^application\/json/.test(req.headers["content-type"] || "")) return ne(new Error("Očekuje se JSON."));
+    const dijelovi = []; let n = 0;
+    req.on("data", d => { n += d.length; if (n > 50 * 1024 * 1024) { ne(new Error("Prevelik zahtjev.")); req.destroy(); } else dijelovi.push(d); });
+    req.on("end", () => { try { ok(JSON.parse(Buffer.concat(dijelovi).toString("utf8") || "{}")); } catch (e) { ne(new Error("Neispravan JSON.")); } });
+    req.on("error", ne);
+  });
+}
+
+function postaviSesiju(res, token) {
+  return { "Set-Cookie": "upisnica=" + token + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200" };
+}
+
+const POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi"];
+
+async function api(req, res, put) {
+  const token = kolacic(req, "upisnica");
+  const ja = baza.sesija(token);
+
+  if (req.method === "GET" && put === "/api/stanje") {
+    return posalji(res, 200, { prijavljen: ja ? { ime: ja.ime, admin: !!ja.admin } : null, prviPut: baza.brojDjelatnika() === 0, djelatnici: baza.popisDjelatnika() });
+  }
+  if (req.method === "POST" && put === "/api/prvi-djelatnik") {
+    if (baza.brojDjelatnika() > 0) return posalji(res, 403, { greska: "Prvi djelatnik već postoji." });
+    const b = await citajJson(req);
+    baza.dodajDjelatnika(b.ime, b.pin, true);
+    const p = baza.prijava(b.ime, b.pin);
+    return posalji(res, 200, { ime: p.ime, admin: p.admin }, null, postaviSesiju(res, p.token));
+  }
+  if (req.method === "POST" && put === "/api/prijava") {
+    const b = await citajJson(req);
+    const p = baza.prijava(b.ime, b.pin);
+    if (!p) return posalji(res, 401, { greska: "Pogrešno ime ili PIN." });
+    return posalji(res, 200, { ime: p.ime, admin: p.admin }, null, postaviSesiju(res, p.token));
+  }
+  if (req.method === "POST" && put === "/api/odjava") {
+    if (token) baza.odjava(token);
+    return posalji(res, 200, { ok: true }, null, { "Set-Cookie": "upisnica=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" });
+  }
+
+  if (!ja) return posalji(res, 401, { greska: "Niste prijavljeni." });
+
+  if (req.method === "GET" && put === "/api/podaci") {
+    const postavke = {}; POSTAVKE.forEach(k => { postavke[k] = baza.postavka(k, k.endsWith("Novi") ? [] : {}); });
+    return posalji(res, 200, { artikli: baza.sviArtikli(), kalkulacije: baza.sveKalkulacije(), postavke, brojevi: baza.sljedeciBrojevi() });
+  }
+  if (req.method === "POST" && put === "/api/pocetni-podaci") {
+    if (baza.brojArtikala() > 0) return posalji(res, 409, { greska: "Baza već ima artikle." });
+    const b = await citajJson(req);
+    baza.uTransakciji(() => (b.artikli || []).forEach(a => baza.spremiArtikl(a, "početni uvoz")));
+    return posalji(res, 200, { uvezeno: (b.artikli || []).length });
+  }
+  if (req.method === "POST" && put === "/api/promjene") {
+    const b = await citajJson(req);
+    baza.uTransakciji(() => {
+      (b.artikli || []).forEach(a => baza.spremiArtikl(a, ja.ime));
+      (b.obrisaneKalkulacije || []).forEach(id => baza.obrisiKalkulaciju(id));
+      Object.keys(b.postavke || {}).forEach(k => { if (POSTAVKE.includes(k) || k === "nextSku" || k === "nextK") baza.spremiPostavku(k, b.postavke[k]); });
+    });
+    (b.kalkulacije || []).forEach(k => baza.spremiKalkulaciju(k));
+    return posalji(res, 200, { ok: true });
+  }
+  if (req.method === "POST" && put === "/api/djelatnici") {
+    if (!ja.admin) return posalji(res, 403, { greska: "Samo administrator dodaje djelatnike." });
+    const b = await citajJson(req);
+    baza.dodajDjelatnika(b.ime, b.pin, !!b.admin);
+    return posalji(res, 200, { ok: true });
+  }
+  return posalji(res, 404, { greska: "Nepoznat zahtjev." });
+}
+
+function datoteka(res, put) {
+  if (put === "/") put = "/index.html";
+  if (put === "/favicon.ico") { res.writeHead(204); return res.end(); }
+  if (put === "/sucelje.js") return posalji(res, 200, sucelje().js, VRSTE[".js"]);
+  if (put === "/sucelje.css") return posalji(res, 200, sucelje().css, VRSTE[".css"]);
+  const p = path.normalize(path.join(JAVNO, put));
+  if (!p.startsWith(JAVNO + path.sep)) return posalji(res, 403, "Zabranjeno", "text/plain");
+  fs.readFile(p, (e, d) => {
+    if (e) return posalji(res, 404, "Nema datoteke", "text/plain; charset=utf-8");
+    posalji(res, 200, d, VRSTE[path.extname(p)] || "application/octet-stream");
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  let put;
+  try { put = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { return posalji(res, 400, "Neispravna adresa", "text/plain"); }
+  try {
+    if (put.startsWith("/api/")) return await api(req, res, put);
+    if (req.method !== "GET") return posalji(res, 405, "Nije dopušteno", "text/plain");
+    return datoteka(res, put);
+  } catch (e) {
+    console.error(e);
+    return posalji(res, 400, { greska: e.message || "Greška." });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log("Upisnica radi: http://localhost:" + PORT + (HOST === "0.0.0.0" ? "  (dostupna i drugim računalima u mreži)" : ""));
+  console.log("Za zaustavljanje zatvorite ovaj prozor ili pritisnite Ctrl+C.");
+});

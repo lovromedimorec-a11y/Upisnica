@@ -1,0 +1,182 @@
+// Upisnica – pokretanje u pregledniku.
+// Sučelje i logika dolaze iz skice (/sucelje.js nastaje iz sucelje/Upisnica.dc.html).
+// Ova datoteka dodaje ono što skica nema: prijavu djelatnika, učitavanje iz baze,
+// trajno spremanje promjena i razmjerno skaliranje plohe 1440×900.
+import { h, render, Component } from "./vendor/preact.mjs";
+import htm from "./vendor/htm.mjs";
+import { napraviPredlozak, napraviLogiku } from "/sucelje.js";
+
+const html = htm.bind(h);
+const SIRINA = 1440, VISINA = 900;
+const ploha = document.getElementById("ploha");
+
+// ---------- skaliranje ----------
+function skaliraj() {
+  const s = Math.min(window.innerWidth / SIRINA, window.innerHeight / VISINA);
+  const x = (window.innerWidth - SIRINA * s) / 2, y = (window.innerHeight - VISINA * s) / 2;
+  ploha.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+}
+window.addEventListener("resize", skaliraj);
+skaliraj();
+
+// ---------- poslužitelj ----------
+async function zahtjev(put, tijelo) {
+  const r = await fetch(put, tijelo === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tijelo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.greska || ("Greška " + r.status));
+  return d;
+}
+
+// ---------- spremanje promjena ----------
+// Nakon svake promjene stanja uspoređuju se trajni dijelovi (artikli, kalkulacije, brojači,
+// autori i izdavači koji čekaju indeksiranje) s prethodnim stanjem; promijenjeni zapisi
+// šalju se poslužitelju u jednom paketu.
+const red = { artikli: new Map(), kalkulacije: new Map(), obrisane: new Set(), postavke: {} };
+let tajmer = null, salje = false;
+const banner = document.getElementById("spremanje");
+
+function zakazi() { clearTimeout(tajmer); tajmer = setTimeout(posalji, 300); }
+
+async function posalji() {
+  if (salje) return zakazi();
+  const paket = {
+    artikli: [...red.artikli.values()],
+    kalkulacije: [...red.kalkulacije.values()],
+    obrisaneKalkulacije: [...red.obrisane],
+    postavke: red.postavke,
+  };
+  if (!paket.artikli.length && !paket.kalkulacije.length && !paket.obrisaneKalkulacije.length && !Object.keys(paket.postavke).length) return;
+  red.artikli = new Map(); red.kalkulacije = new Map(); red.obrisane = new Set(); red.postavke = {};
+  salje = true;
+  try {
+    await zahtjev("/api/promjene", paket);
+    banner.style.display = "none";
+  } catch (e) {
+    // Vrati u red (novije promjene istog zapisa imaju prednost) i pokušaj ponovo.
+    paket.artikli.forEach(a => { if (!red.artikli.has(a.sku)) red.artikli.set(a.sku, a); });
+    paket.kalkulacije.forEach(k => { if (!red.kalkulacije.has(k.id)) red.kalkulacije.set(k.id, k); });
+    paket.obrisaneKalkulacije.forEach(id => red.obrisane.add(id));
+    red.postavke = Object.assign({}, paket.postavke, red.postavke);
+    banner.style.display = "block";
+    setTimeout(zakazi, 3000);
+  } finally { salje = false; }
+}
+
+window.addEventListener("beforeunload", e => {
+  if (tajmer || salje || red.artikli.size || red.kalkulacije.size) { posalji(); e.preventDefault(); e.returnValue = ""; }
+});
+
+const TRAJNE_POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi", "nextSku", "nextK"];
+
+function zabiljeziPromjene(prije, sada) {
+  if (prije.db !== sada.db) {
+    const stari = new Map(prije.db.map(r => [r.sku, r]));
+    sada.db.forEach(r => { if (stari.get(r.sku) !== r) red.artikli.set(r.sku, r); });
+  }
+  if (prije.kalks !== sada.kalks) {
+    const stari = new Map(prije.kalks.map(k => [k.id, k]));
+    const ids = new Set();
+    sada.kalks.forEach(k => { ids.add(k.id); if (stari.get(k.id) !== k) { red.kalkulacije.set(k.id, k); red.obrisane.delete(k.id); } });
+    prije.kalks.forEach(k => { if (!ids.has(k.id)) { red.obrisane.add(k.id); red.kalkulacije.delete(k.id); } });
+  }
+  TRAJNE_POSTAVKE.forEach(k => { if (prije[k] !== sada[k] && sada[k] !== undefined) red.postavke[k] = sada[k]; });
+  if (red.artikli.size || red.kalkulacije.size || red.obrisane.size || Object.keys(red.postavke).length) zakazi();
+}
+
+// ---------- prijava ----------
+class Prijava extends Component {
+  constructor(p) { super(p); this.state = { ime: p.djelatnici[0] || "", pin: "", greska: "" }; }
+  async posalji(e) {
+    e.preventDefault();
+    try {
+      const put = this.props.prviPut ? "/api/prvi-djelatnik" : "/api/prijava";
+      const ja = await zahtjev(put, { ime: this.state.ime, pin: this.state.pin });
+      this.props.gotovo(ja);
+    } catch (err) { this.setState({ greska: err.message, pin: "" }); }
+  }
+  render(p, s) {
+    return html`<div class="prijava"><form onSubmit=${e => this.posalji(e)}>
+      <h1>Upisnica</h1>
+      ${p.prviPut
+        ? html`<p>Prvo pokretanje. Upišite ime prvog djelatnika (administratora) i odaberite PIN od 4 do 8 znamenki.</p>
+               <label>Ime</label><input value=${s.ime} onInput=${e => this.setState({ ime: e.target.value })} autofocus />`
+        : html`<label>Djelatnik</label>
+               <select value=${s.ime} onChange=${e => this.setState({ ime: e.target.value })}>${p.djelatnici.map(d => html`<option value=${d}>${d}</option>`)}</select>`}
+      <label>PIN</label>
+      <input type="password" inputmode="numeric" autocomplete="off" value=${s.pin} onInput=${e => this.setState({ pin: e.target.value })} autofocus=${!p.prviPut} />
+      <div class="greska">${s.greska}</div>
+      <button type="submit">${p.prviPut ? "Spremi i uđi" : "Prijava"}</button>
+    </form></div>`;
+  }
+}
+
+// ---------- pokretanje ----------
+async function pokreni() {
+  const stanje = await zahtjev("/api/stanje");
+  if (!stanje.prijavljen) {
+    const okvir = document.createElement("div");
+    document.body.appendChild(okvir);
+    render(html`<${Prijava} prviPut=${stanje.prviPut} djelatnici=${stanje.djelatnici} gotovo=${() => location.reload()} />`, okvir);
+    return;
+  }
+  window.TRENUTNI = stanje.prijavljen;
+  const podaci = await zahtjev("/api/podaci");
+  pokreniUpisnicu(stanje.prijavljen, podaci);
+}
+
+function pokreniUpisnicu(ja, podaci) {
+  const predlozak = napraviPredlozak(html);
+  const sva = v => new Proxy(v, { has: (t, k) => k !== "html" }); // nepoznato ime u predlošku = prazno
+
+  class DCLogic extends Component {
+    render() { return predlozak(sva(this.renderVals())); }
+  }
+  const Skica = napraviLogiku(DCLogic);
+
+  const moja = k => k.user === ja.ime || String(k.user || "").startsWith(ja.ime + " (preuzeto");
+
+  class Upisnica extends Skica {
+    constructor(p) {
+      super(p);
+      window.upisnica = this; // za otklanjanje grešaka u konzoli preglednika
+      const st = this.state;
+      // Prvo pokretanje: baza je prazna, pa se u nju upisuju artikli iz skice (stvarni izvoz Znanja i Algoritma).
+      this.pocetniUvoz = podaci.artikli.length === 0 ? st.db : null;
+      Object.assign(st, {
+        db: podaci.artikli.length ? podaci.artikli : st.db,
+        kalks: podaci.kalkulacije.map(k => Object.assign({}, k, { mine: moja(k), items: k.items || [] })),
+        nextSku: Math.max(podaci.brojevi.nextSku, Number(st.nextSku) || 0),
+        nextK: podaci.brojevi.nextK,
+        pendAut: podaci.postavke.pendAut || {},
+        pendIzd: podaci.postavke.pendIzd || {},
+        autoriNovi: podaci.postavke.autoriNovi || [],
+        izdNovi: podaci.postavke.izdNovi || [],
+        view: "popis", curK: null,
+      });
+    }
+    componentDidMount() {
+      if (super.componentDidMount) super.componentDidMount();
+      if (this.pocetniUvoz) zahtjev("/api/pocetni-podaci", { artikli: this.pocetniUvoz }).catch(e => console.error("Početni uvoz:", e));
+      this.bojaPozadine();
+    }
+    componentDidUpdate(pp, prije) {
+      if (super.componentDidUpdate) super.componentDidUpdate(pp, prije);
+      zabiljeziPromjene(prije, this.state);
+      this.bojaPozadine();
+    }
+    // Prazan prostor oko plohe prati svijetlu ili tamnu temu.
+    bojaPozadine() {
+      const el = this.base;
+      if (el && el.nodeType === 1) document.body.style.background = getComputedStyle(el).backgroundColor;
+    }
+  }
+
+  render(html`<${Upisnica} />
+    <div id="odjava"><span>${ja.ime}</span><button type="button" onClick=${async () => { await posalji(); await zahtjev("/api/odjava", {}); location.reload(); }}>Odjava</button></div>`, ploha);
+}
+
+pokreni().catch(e => {
+  document.body.innerHTML = '<div class="prijava"><form><h1>Upisnica se ne može pokrenuti</h1><p></p></form></div>';
+  document.querySelector(".prijava p").textContent = e.message;
+  console.error(e);
+});
