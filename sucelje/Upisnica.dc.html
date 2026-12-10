@@ -404,7 +404,7 @@ body:has(.root.lt){background:#f5f3ee}
           <button class="{{ moreBtnCls }}" tabIndex="-1" onClick="{{ toggleMore }}" title="Autori, prevoditelji, ilustratori i urednici, akcijska cijena, marža, nabavna, težina, ključne riječi, info kutak, KPD">{{ moreLabel }}</button>
         </div>
         <sc-if value="{{ moreClosed }}" hint-placeholder-val="{{ true }}">
-        <div class="{{ scanCls }}" onClick="{{ scanClick }}" onMouseMove="{{ scanMove }}" onMouseLeave="{{ scanLeave }}" title="{{ scanTitle }}" style="position: relative; height: calc(900px - 272px); min-height: 418px; aspect-ratio: 7 / 10; align-self: center; flex-shrink: 0; box-sizing: border-box; border-radius: 6px; background: var(--k1); border: 1px dashed var(--k13); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+        <div class="{{ scanCls }}" tabIndex="-1" onClick="{{ scanClick }}" onMouseMove="{{ scanMove }}" onMouseLeave="{{ scanLeave }}" title="{{ scanTitle }}" style="outline: none; position: relative; height: calc(900px - 272px); min-height: 418px; aspect-ratio: 7 / 10; align-self: center; flex-shrink: 0; box-sizing: border-box; border-radius: 6px; background: var(--k1); border: 1px dashed var(--k13); display: flex; align-items: center; justify-content: center; overflow: hidden;">
           <sc-if value="{{ showRaw }}" hint-placeholder-val="{{ false }}">
             <div class="scv" style="transform: {{ rw.tf }}; clip-path: {{ rw.clip }};">
               <sc-if value="{{ rw.img }}" hint-placeholder-val="{{ false }}">
@@ -1202,7 +1202,7 @@ class Component extends DCLogic {
       scanMove: function(e){ var p = self.ptr(e); if (p) self.setState({ mouse: p }); },
       scanLeave: function(){ if (self.state.mouse) self.setState({ mouse: null }); },
       reCrop: function(){ var c = self.state.cover; if (!c || !c.raw || (self.state.slot || 1) !== 1) { self.setState({ status: "Rez je moguć na skenu naslovnice (sken 1).", kind: "info" }); return; } self.setState({ cr: null, spine: null, cstart: null, cmode: "crop", status: "Prvotni sken. Kliknite donji desni kut korice.", kind: "info" }); },
-      goSpine: function(){ if (!self.state.cr) { self.setState({ status: "Najprije izrežite knjigu: kliknite donji desni kut korice.", kind: "warn" }); return; } self.setState({ cmode: "hrbat", status: "Kliknite granicu hrpta i naslovne korice. Enter: knjiga bez hrpta.", kind: "info" }); },
+      goSpine: function(){ if (!self.state.cr) { self.setState({ status: "Najprije izrežite knjigu: kliknite donji desni kut korice.", kind: "warn" }); return; } self.setState({ cmode: "hrbat", status: "Kliknite granicu hrpta i naslovne korice. Esc ili Enter: knjiga bez hrpta.", kind: "info" }); },
       kolVal: f.kol || "1",
       kolCls: "in" + (self.isLocked("kol") ? " lck" : (String(f.kol || "1") !== "1" ? " warn" : "")) + ((bad.kol || (st.missMark && !String(f.kol || "").trim())) ? " bad" : ""),
       onKol: function(e){ if (self.isLocked("kol")) { self.setState({ status: "Količina je zaključana. Kliknite naziv kućice za otključavanje.", kind: "info" }); return; } var v = String(e.target.value).replace(/[^0-9]/g, ""); self.setState({ f: Object.assign({}, self.state.f, { kol: v }) }); },
@@ -1233,7 +1233,8 @@ class Component extends DCLogic {
         }
         if (self.state.view !== "upis") return;
         if (self.state.more && e.key === "Escape" && !(self.state.sug && self.state.sug.open) && !self.state.kq.field) { e.preventDefault(); self.setState({ more: false }); return; }
-        if (self.state.mouse && (e.key === "Escape" || (e.key === "Enter" && !e.ctrlKey && !e.metaKey)) && self.scanKey(e.key)) { e.preventDefault(); return; }
+        var stS = self.state; var uHrptu = stS.cmode === "hrbat" && !!stS.cr && !(stS.sug && stS.sug.open) && !stS.kq.field;
+        if ((stS.mouse || uHrptu) && (e.key === "Escape" || (e.key === "Enter" && !e.ctrlKey && !e.metaKey)) && self.scanKey(e.key)) { e.preventDefault(); return; }
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); self.save(); }
         else if (e.key === "F2") { e.preventDefault(); self.doScan(); }
       },
@@ -1308,7 +1309,7 @@ class Component extends DCLogic {
       var a = st.cstart || {x: 0, y: 0};
       var x0 = Math.min(a.x, p.x), y0 = Math.min(a.y, p.y), w = Math.abs(p.x - a.x), h = Math.abs(p.y - a.y);
       if (w < 3 || h < 3) { this.setState({ status: "Rez je premalen. Kliknite donji desni kut korice.", kind: "warn" }); return; }
-      this.setState({ cr: {x0: x0, y0: y0, w: w, h: h}, cstart: null, cmode: "hrbat", spine: null, mouse: null, status: "Izrezano (" + cm1(w) + " × " + cm1(h) + " cm). Kliknite granicu hrpta i korice. Enter: bez hrpta · Esc: vrati prvotni sken.", kind: "ok" });
+      this.setState({ cr: {x0: x0, y0: y0, w: w, h: h}, cstart: null, cmode: "hrbat", spine: null, mouse: null, status: "Izrezano (" + cm1(w) + " × " + cm1(h) + " cm). Kliknite granicu hrpta i korice. Esc ili Enter: bez hrpta · ikona rezanja: prvotni sken.", kind: "ok" });
       return;
     }
     if (st.cmode === "hrbat" && st.cr) { var cr = st.cr; var x = Math.min(cr.x0 + cr.w - 2, Math.max(cr.x0, p.x)); this.setFormat(cr.x0 + cr.w - x, cr.h, x - cr.x0, x); return; }
@@ -1322,6 +1323,7 @@ class Component extends DCLogic {
   }
   scanKey(k){
     var st = this.state; if ((st.slot || 1) !== 1 || !st.cover || !st.cover.raw || st.scan) return false;
+    if (k === "Escape" && st.cmode === "hrbat" && st.cr) { this.setFormat(st.cr.w, st.cr.h, 0, null); return true; } // Lovro 10.12.: Esc u koraku hrpta = bez hrpta
     if (k === "Escape") {
       if (st.cstart) { this.setState({ cstart: null, status: "Prvi kut poništen.", kind: "info" }); return true; }
       if (st.cr) { this.setState({ cr: null, spine: null, cmode: "crop", status: "Vraćen prvotni sken. Kliknite donji desni kut korice.", kind: "info" }); return true; }
@@ -1413,7 +1415,7 @@ class Component extends DCLogic {
     if (cr) { o.vh = cr.h * s / SH * 100; }
     if (st.cmode === "hrbat" && cr) {
       if (m) { var x = Math.min(cr.x0 + cr.w - 2, Math.max(cr.x0, m.x)); o.showLine = true; o.vx = dx(x); o.vlx = Math.min(62, dx(x) + 1.5); o.lineTxt = "korica " + cm1(cr.x0 + cr.w - x) + " cm · hrbat " + cm1(x - cr.x0) + " cm"; }
-      o.hint = "Kliknite granicu hrpta i korice · Enter: bez hrpta · Esc: vrati prvotni sken";
+      o.hint = "Kliknite granicu hrpta i korice · Esc ili Enter: bez hrpta · ikona rezanja: prvotni sken";
     }
     if (st.cmode !== "hrbat" && cr && st.spine !== null && st.spine !== undefined) { o.showSet = true; o.sx = dx(st.spine); }
     return o;
