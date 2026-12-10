@@ -90,7 +90,7 @@ function zabiljeziPromjene(prije, sada) {
 function ucitajSliku(url) {
   return new Promise((ok, ne) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ne(new Error("Sken se ne može učitati.")); i.src = url; });
 }
-async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh, dpi }) {
+async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh, dpi, ax = 0, ay = 0 }) {
   const slika = await ucitajSliku(url);
   const W = slika.naturalWidth, H = slika.naturalHeight;
   const cijela = document.createElement("canvas"); cijela.width = W; cijela.height = H;
@@ -99,7 +99,8 @@ async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh, dpi }) {
   c1.drawImage(slika, 0, 0);
   // cm → točke: po DPI-ju skena (cijelo staklo), inače razmjerno plohi sw × sh.
   const px = dpi ? (v => v / 2.54 * dpi) : null;
-  const x = Math.round(px ? px(cr.x0) : cr.x0 / sw * W), y = Math.round(px ? px(cr.y0) : cr.y0 / sh * H);
+  // ax, ay: pomak okvira u skenu (cm) kad je korica u donjem desnom kutu (okret 180).
+  const x = Math.round(px ? px(cr.x0 + ax) : cr.x0 / sw * W), y = Math.round(px ? px(cr.y0 + ay) : cr.y0 / sh * H);
   const w = Math.max(1, Math.min(W - x, Math.round(px ? px(cr.w) : cr.w / sw * W))), h = Math.max(1, Math.min(H - y, Math.round(px ? px(cr.h) : cr.h / sh * H)));
   const rez = document.createElement("canvas"); rez.width = w; rez.height = h;
   rez.getContext("2d").drawImage(cijela, x, y, w, h, 0, 0, w, h);
