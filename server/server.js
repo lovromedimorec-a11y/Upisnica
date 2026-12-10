@@ -27,8 +27,8 @@ function skeniraj(dpi) {
     if (process.platform !== "win32") return ne(new Error("Skener radi samo kad aplikacija radi na Windowsima, na računalu na koje je skener spojen."));
     if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
     skeniranjeUTijeku = true;
-    const ime = Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".jpg";
-    const izlaz = path.join(SKENOVI, ime);
+    const osnova = Date.now() + "-" + crypto.randomBytes(4).toString("hex");
+    const izlaz = path.join(SKENOVI, osnova); // skripta dodaje nastavak (.jpg, .png ili .bmp)
     // stdin mora biti zatvoren: PowerShell pokrenut s preusmjerenim ulazom inače čeka unos i nikad ne završi.
     const pocetak = Date.now();
     console.log("Skeniranje na " + dpi + " DPI…");
@@ -40,7 +40,9 @@ function skeniraj(dpi) {
     const kraj = (e) => {
       if (gotovo) return; gotovo = true; clearTimeout(rok); skeniranjeUTijeku = false;
       const s = ((Date.now() - pocetak) / 1000).toFixed(1);
-      if (!e && fs.existsSync(izlaz)) { console.log("Sken gotov za " + s + " s: " + ime); return ok("/skenovi/" + ime); }
+      const m = izlazTekst.match(/DATOTEKA:(.+)/);
+      const ime = m ? path.basename(m[1].trim()) : "";
+      if (!e && ime && fs.existsSync(path.join(SKENOVI, ime))) { console.log("Sken gotov za " + s + " s: " + ime); return ok("/skenovi/" + ime); }
       const poruka = (greskaTekst || "").trim().split(/\r?\n/).filter(Boolean).pop() || (e && e.message) || "Skeniranje nije uspjelo.";
       console.log("Skeniranje nije uspjelo (" + s + " s): " + poruka + (izlazTekst.trim() ? " | " + izlazTekst.trim() : ""));
       ne(new Error(poruka));
@@ -143,8 +145,10 @@ async function api(req, res, put) {
   }
   if (req.method === "GET" && put.startsWith("/skenovi/")) {
     const ime = put.slice("/skenovi/".length);
-    if (!/^[\w-]+\.jpg$/.test(ime)) return posalji(res, 404, { greska: "Nema skena." });
-    return fs.readFile(path.join(SKENOVI, ime), (e, d) => e ? posalji(res, 404, { greska: "Nema skena." }) : posalji(res, 200, d, "image/jpeg"));
+    const m = ime.match(/^[\w-]+\.(jpg|png|bmp)$/);
+    if (!m) return posalji(res, 404, { greska: "Nema skena." });
+    const vrsta = { jpg: "image/jpeg", png: "image/png", bmp: "image/bmp" }[m[1]];
+    return fs.readFile(path.join(SKENOVI, ime), (e, d) => e ? posalji(res, 404, { greska: "Nema skena." }) : posalji(res, 200, d, vrsta));
   }
   if (req.method === "POST" && put === "/api/djelatnici") {
     if (!ja.admin) return posalji(res, 403, { greska: "Samo administrator dodaje djelatnike." });
