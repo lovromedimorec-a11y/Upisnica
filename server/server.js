@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
-const { execFile } = require("child_process");
+const { spawn } = require("child_process");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT) || 8080;
@@ -29,13 +29,25 @@ function skeniraj(dpi) {
     skeniranjeUTijeku = true;
     const ime = Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".jpg";
     const izlaz = path.join(SKENOVI, ime);
-    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz],
-      { timeout: 180000, windowsHide: true, encoding: "utf8" },
-      (e, stdout, stderr) => {
-        skeniranjeUTijeku = false;
-        if (e || !fs.existsSync(izlaz)) return ne(new Error((stderr || "").trim().split(/\r?\n/).pop() || "Skeniranje nije uspjelo."));
-        ok("/skenovi/" + ime);
-      });
+    // stdin mora biti zatvoren: PowerShell pokrenut s preusmjerenim ulazom inače čeka unos i nikad ne završi.
+    const pocetak = Date.now();
+    console.log("Skeniranje na " + dpi + " DPI…");
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz],
+      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let izlazTekst = "", greskaTekst = "", gotovo = false;
+    ps.stdout.on("data", d => { izlazTekst += d.toString("utf8"); });
+    ps.stderr.on("data", d => { greskaTekst += d.toString("utf8"); });
+    const kraj = (e) => {
+      if (gotovo) return; gotovo = true; clearTimeout(rok); skeniranjeUTijeku = false;
+      const s = ((Date.now() - pocetak) / 1000).toFixed(1);
+      if (!e && fs.existsSync(izlaz)) { console.log("Sken gotov za " + s + " s: " + ime); return ok("/skenovi/" + ime); }
+      const poruka = (greskaTekst || "").trim().split(/\r?\n/).filter(Boolean).pop() || (e && e.message) || "Skeniranje nije uspjelo.";
+      console.log("Skeniranje nije uspjelo (" + s + " s): " + poruka + (izlazTekst.trim() ? " | " + izlazTekst.trim() : ""));
+      ne(new Error(poruka));
+    };
+    const rok = setTimeout(() => { ps.kill(); kraj(new Error("Skener nije odgovorio u 90 sekundi.")); }, 90000);
+    ps.on("error", kraj);
+    ps.on("close", code => kraj(code === 0 ? null : new Error("Skeniranje nije uspjelo (kod " + code + ").")));
   });
 }
 
