@@ -143,6 +143,7 @@ async function pokreni() {
   }
   window.TRENUTNI = stanje.prijavljen;
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
+  window.OCR = () => zahtjev("/api/ocr", {}); // sken stražnje korice + Windows OCR na poslužitelju
   window.SKENER = dpi => zahtjev("/api/skeniraj", { dpi: Number(dpi) }).then(d => ({ url: d.url, okret: d.okret || 0 })); // pravi skener preko poslužitelja (Windows WIA)
   const podaci = await zahtjev("/api/podaci");
   pokreniUpisnicu(stanje.prijavljen, podaci);

@@ -1461,6 +1461,20 @@ class Component extends DCLogic {
   doOcr(){
     var self = this; var st = this.state;
     if (st.scan) return;
+    // Radeća aplikacija: pravi sken na 300 DPI i Windows OCR (window.OCR); u skici ostaje simulacija.
+    if (typeof window !== "undefined" && window.OCR) {
+      this.setState({ scan: "warm", ocr: true, status: "Položite stražnju koricu na skener. Skeniranje na 300 DPI i prepoznavanje teksta…", kind: "info" });
+      window.OCR().then(function(r){
+        var g = self.state.f; var t = (r && r.tekst) || "";
+        if (!t) { self.setState({ scan: null, ocr: false, status: "Na skenu nije prepoznat tekst. Provjerite položaj korice i pokušajte ponovo.", kind: "warn" }); return; }
+        var keep = g.opis ? g.opis + "\n\n" : "";
+        var f = Object.assign({}, g, { opis: keep + t }); var src = Object.assign({}, self.state.src, { opis: "auto" });
+        self.setState({ scan: null, ocr: false, f: f, src: src, status: "Tekst sa stražnje korice upisan u Opis. Provjerite ga i ispravite eventualne greške prepoznavanja." + (r.bezHrvatskog ? " Hrvatski OCR nije instaliran u Windowsima, pa č, ć, ž, š i đ mogu biti krivo prepoznati." : ""), kind: r.bezHrvatskog ? "warn" : "ok" });
+      }, function(err){
+        self.setState({ scan: null, ocr: false, status: (err && err.message) || "Prepoznavanje teksta nije uspjelo.", kind: "warn" });
+      });
+      return;
+    }
     this.setState({ scan: "warm", ocr: true, status: "Okrenite knjigu i položite stražnju koricu na skener. Pokrećem skener (OCR, 300 DPI)…", kind: "info" });
     setTimeout(function(){ self.setState({ scan: "sweep", status: "Skeniranje stražnje korice na 300 DPI…", kind: "info" }); }, 900);
     setTimeout(function(){ self.setState({ scan: "read", status: "Prepoznavanje teksta…", kind: "info" }); }, 900 + 4000);

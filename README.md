@@ -29,6 +29,10 @@ Zadano je aplikacija dostupna samo na računalu na kojem radi. Da je otvore i dr
 
 Datoteka `podaci/skener.json` vrijedi za računalo na kojem je skener spojen. Zadano je `"okret": 0` (knjiga u gornjem lijevom kutu stakla). Skeneri koji kreću s druge strane stakla, npr. Canon CanoScan LiDE 400, trebaju `"okret": 180`. Tada se knjiga stavlja u gornji desni kut, a na skenu je uspravna i u gornjem lijevom kutu.
 
+### OCR stražnje korice
+
+Gumb OCR skenira stražnju koricu na 300 DPI i ugrađenim prepoznavanjem teksta u Windowsima upisuje tekst u Opis. Za točna slova č, ć, ž, š i đ hrvatski mora biti dodan u Windowsima: Postavke → Vrijeme i jezik → Jezik i regija → Dodaj jezik → Hrvatski (dovoljno je s mogućnošću „Optičko prepoznavanje znakova”).
+
 ### Gdje su podaci
 
 Artikli i kalkulacije su u datoteci `podaci/upisnica.sqlite`, a naslovnice u mapi `podaci/naslovnice/` (jedna JPEG datoteka po šifri artikla). Naslovnica se trajno sprema tek kad se kalkulacija završi; do tada čeka u `podaci/naslovnice-cekanje/`, a za artikle uklonjene iz kalkulacije se odbacuje. Za sigurnosnu kopiju dovoljno je kopirati cijelu mapu `podaci` dok aplikacija ne radi. Mapa `podaci/` se ne sprema na GitHub.
@@ -55,6 +59,6 @@ Najvažnija pravila (sva su u `sucelje/Upisnica.dc.html`):
 ### Što je u ovoj verziji još simulirano
 
 - Pretraga vanjskih kataloga (NSK, KGZ, Google Books, Open Library) radi nad malim ugrađenim uzorkom.
-- Skener, OCR i AI prijedlozi prikazuju zamišljeni rezultat. Pravi skener dolazi u sljedećoj verziji.
+- AI prijedlozi i dodatni skenovi 2–5 prikazuju zamišljeni rezultat. Skener i OCR su pravi (Windows WIA i Windows OCR).
 - Šifre artikala i brojeve kalkulacija dodjeljuje preglednik. U pravom sustavu mora ih dodjeljivati poslužitelj, da dva računala ne dobiju isti broj.
 - Promjene s jednog računala druga računala vide tek nakon osvježavanja (F5).

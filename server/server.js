@@ -88,6 +88,48 @@ function skeniraj(dpi) {
   });
 }
 
+// OCR stražnje korice: sken na 300 DPI, zatim ugrađeni Windows OCR (server/ocr.ps1).
+// Redci se spajaju u odlomak, a riječi prelomljene crticom na kraju retka spajaju se natrag.
+function slozenTekst(t) {
+  const redci = String(t || "").split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+  let out = "";
+  for (const r of redci) {
+    if (!out) { out = r; continue; }
+    if (/[A-Za-zČĆŽŠĐčćžšđ]-$/.test(out) && /^[a-zčćžšđ]/.test(r)) out = out.slice(0, -1) + r;
+    else out += " " + r;
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+function prepoznaj(dpi) {
+  return skeniraj(dpi).then(url => new Promise((ok, ne) => {
+    const slika = path.join(SKENOVI, url.slice("/skenovi/".length));
+    const izlaz = slika + ".txt";
+    const pocetak = Date.now();
+    console.log("Prepoznavanje teksta…");
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "ocr.ps1"), "-Slika", slika, "-Izlaz", izlaz, "-Okret", String(okretSkena())],
+      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", err = "";
+    ps.stdout.on("data", d => { out += d.toString("utf8"); });
+    ps.stderr.on("data", d => { err += d.toString("utf8"); });
+    const rok = setTimeout(() => ps.kill(), 60000);
+    ps.on("close", code => {
+      clearTimeout(rok);
+      let tekst = null;
+      try { tekst = fs.readFileSync(izlaz, "utf8"); } catch (e) { }
+      fs.rm(slika, { force: true }, () => {}); fs.rm(izlaz, { force: true }, () => {});
+      const s = ((Date.now() - pocetak) / 1000).toFixed(1);
+      const upozorenje = /UPOZORENJE: hrvatski OCR nije instaliran/.test(err);
+      if (code === 0 && tekst !== null) {
+        console.log("Tekst prepoznat za " + s + " s (" + ((out.match(/JEZIK:(\S+)/) || [])[1] || "?") + ").");
+        return ok({ tekst: slozenTekst(tekst), bezHrvatskog: upozorenje });
+      }
+      const poruka = err.trim().split(/\r?\n/).filter(r => r && !/^UPOZORENJE/.test(r)).pop() || "Prepoznavanje teksta nije uspjelo.";
+      console.log("OCR nije uspio (" + s + " s): " + poruka);
+      ne(new Error(poruka));
+    });
+  }));
+}
+
 const VRSTE = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
 
 // Sučelje se prevodi iz skice pri prvom zahtjevu i ponovo kad se skica promijeni.
@@ -175,6 +217,10 @@ async function api(req, res, put) {
       if (k.status === "Završena" && prije !== "Završena") zavrsiNaslovnice(k);
     });
     return posalji(res, 200, { ok: true });
+  }
+  if (req.method === "POST" && put === "/api/ocr") {
+    try { return posalji(res, 200, await prepoznaj(300)); }
+    catch (e) { return posalji(res, 500, { greska: e.message }); }
   }
   if (req.method === "POST" && put === "/api/naslovnica") {
     const b = await citajJson(req);
