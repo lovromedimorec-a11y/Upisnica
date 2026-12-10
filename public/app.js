@@ -90,7 +90,8 @@ function zabiljeziPromjene(prije, sada) {
 function ucitajSliku(url) {
   return new Promise((ok, ne) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ne(new Error("Sken se ne može učitati.")); i.src = url; });
 }
-async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh, dpi, ax = 0, ay = 0 }) {
+// Izreže dio skena (cr u cm, u okviru Skener) u platno; okret 180 okreće cijeli sken prije reza.
+async function izrezi({ url, okret, cr, sw, sh, dpi, ax = 0, ay = 0 }) {
   const slika = await ucitajSliku(url);
   const W = slika.naturalWidth, H = slika.naturalHeight;
   const cijela = document.createElement("canvas"); cijela.width = W; cijela.height = H;
@@ -98,14 +99,24 @@ async function posaljiNaslovnicu({ kalk, sku, url, okret, cr, sw, sh, dpi, ax = 
   if (okret === 180) { c1.translate(W, H); c1.rotate(Math.PI); }
   c1.drawImage(slika, 0, 0);
   // cm → točke: po DPI-ju skena (cijelo staklo), inače razmjerno plohi sw × sh.
-  const px = dpi ? (v => v / 2.54 * dpi) : null;
   // ax, ay: pomak okvira u skenu (cm) kad je korica u donjem desnom kutu (okret 180).
-  const x = Math.round(px ? px(cr.x0 + ax) : cr.x0 / sw * W), y = Math.round(px ? px(cr.y0 + ay) : cr.y0 / sh * H);
+  const px = dpi ? (v => v / 2.54 * dpi) : null;
+  const x = Math.max(0, Math.round(px ? px(cr.x0 + ax) : cr.x0 / sw * W)), y = Math.max(0, Math.round(px ? px(cr.y0 + ay) : cr.y0 / sh * H));
   const w = Math.max(1, Math.min(W - x, Math.round(px ? px(cr.w) : cr.w / sw * W))), h = Math.max(1, Math.min(H - y, Math.round(px ? px(cr.h) : cr.h / sh * H)));
   const rez = document.createElement("canvas"); rez.width = w; rez.height = h;
   rez.getContext("2d").drawImage(cijela, x, y, w, h, 0, 0, w, h);
-  const jpeg = rez.toDataURL("image/jpeg", 0.9);
-  await zahtjev("/api/naslovnica", { kalk, sku, jpeg, sken: url });
+  return rez;
+}
+
+async function posaljiNaslovnicu(n) {
+  const jpeg = (await izrezi(n)).toDataURL("image/jpeg", 0.9);
+  await zahtjev("/api/naslovnica", { kalk: n.kalk, sku: n.sku, jpeg, sken: n.url });
+}
+
+// OCR označenog dijela skena stražnje korice: rez ide poslužitelju (Windows OCR), sam sken se briše.
+async function prepoznajTekst(n) {
+  const png = (await izrezi(n)).toDataURL("image/png");
+  return zahtjev("/api/ocr", { slika: png, sken: n.url });
 }
 
 // ---------- prijava ----------
@@ -146,7 +157,7 @@ async function pokreni() {
   }
   window.TRENUTNI = stanje.prijavljen;
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
-  window.OCR = () => zahtjev("/api/ocr", {}); // sken stražnje korice + Windows OCR na poslužitelju
+  window.OCR = n => prepoznajTekst(n); // označeni dio skena stražnje korice → Windows OCR na poslužitelju
   window.SKENER = dpi => zahtjev("/api/skeniraj", { dpi: Number(dpi) }).then(d => ({ url: d.url, okret: d.okret || 0, w: d.w, h: d.h, dpi: d.dpi })); // pravi skener preko poslužitelja (Windows WIA)
   const podaci = await zahtjev("/api/podaci");
   pokreniUpisnicu(stanje.prijavljen, podaci);

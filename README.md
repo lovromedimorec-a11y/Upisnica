@@ -34,7 +34,7 @@ Datoteka `podaci/skener.json` vrijedi za računalo na kojem je skener spojen. Sk
 
 ### OCR stražnje korice
 
-Gumb OCR skenira stražnju koricu na 300 DPI i ugrađenim prepoznavanjem teksta u Windowsima upisuje tekst u Opis. Za točna slova č, ć, ž, š i đ hrvatski mora biti dodan u Windowsima: Postavke → Vrijeme i jezik → Jezik i regija → Dodaj jezik → Hrvatski (dovoljno je s mogućnošću „Optičko prepoznavanje znakova”).
+Gumb OCR skenira stražnju koricu na 300 DPI i prikaže sken u okviru Skener (naslovnica se dotle skloni). Djelatnik označi tekst klikom na jedan kut i zatim na suprotni; samo taj dio ide u ugrađeno prepoznavanje teksta u Windowsima, a tekst se dodaje u Opis. Enter šalje cijeli sken, Esc odustaje. Sken stražnje korice se ne čuva. Za točna slova č, ć, ž, š i đ hrvatski mora biti dodan u Windowsima: Postavke → Vrijeme i jezik → Jezik i regija → Dodaj jezik → Hrvatski (dovoljno je s mogućnošću „Optičko prepoznavanje znakova”).
 
 ### Gdje su podaci
 

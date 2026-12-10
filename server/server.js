@@ -89,7 +89,7 @@ function skeniraj(dpi) {
   });
 }
 
-// OCR stražnje korice: sken na 300 DPI, zatim ugrađeni Windows OCR (server/ocr.ps1).
+// OCR stražnje korice: preglednik pošalje označeni dio skena (300 DPI), poslužitelj ga čita ugrađenim Windows OCR-om (server/ocr.ps1).
 // Redci se spajaju u odlomak, a riječi prelomljene crticom na kraju retka spajaju se natrag.
 function slozenTekst(t) {
   const redci = String(t || "").split(/\r?\n/).map(r => r.trim()).filter(Boolean);
@@ -101,13 +101,17 @@ function slozenTekst(t) {
   }
   return out.replace(/\s+/g, " ").trim();
 }
-function prepoznaj(dpi) {
-  return skeniraj(dpi).then(({ url }) => new Promise((ok, ne) => {
-    const slika = path.join(SKENOVI, url.slice("/skenovi/".length));
+function prepoznaj(dataUrl) {
+  const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!m) return Promise.reject(new Error("Označeni dio skena nije ispravna slika."));
+  const slika = path.join(SKENOVI, "ocr-" + Date.now() + (m[1] === "png" ? ".png" : ".jpg"));
+  fs.mkdirSync(SKENOVI, { recursive: true });
+  fs.writeFileSync(slika, Buffer.from(m[2], "base64"));
+  return new Promise((ok, ne) => {
     const izlaz = slika + ".txt";
     const pocetak = Date.now();
     console.log("Prepoznavanje teksta…");
-    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "ocr.ps1"), "-Slika", slika, "-Izlaz", izlaz, "-Okret", String(okretSkena())],
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "ocr.ps1"), "-Slika", slika, "-Izlaz", izlaz],
       { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "", err = "";
     ps.stdout.on("data", d => { out += d.toString("utf8"); });
@@ -128,7 +132,7 @@ function prepoznaj(dpi) {
       console.log("OCR nije uspio (" + s + " s): " + poruka);
       ne(new Error(poruka));
     });
-  }));
+  });
 }
 
 const VRSTE = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
@@ -220,7 +224,10 @@ async function api(req, res, put) {
     return posalji(res, 200, { ok: true });
   }
   if (req.method === "POST" && put === "/api/ocr") {
-    try { return posalji(res, 200, await prepoznaj(300)); }
+    const b = await citajJson(req);
+    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
+    if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {}); // sken stražnje korice se ne čuva
+    try { return posalji(res, 200, await prepoznaj(b.slika)); }
     catch (e) { return posalji(res, 500, { greska: e.message }); }
   }
   if (req.method === "POST" && put === "/api/naslovnica") {
