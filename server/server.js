@@ -78,7 +78,7 @@ function skeniraj(dpi) {
       const m = izlazTekst.match(/DATOTEKA:(.+)/);
       const ime = m ? path.basename(m[1].trim()) : "";
       const v = izlazTekst.match(/VELICINA:(\d+)x(\d+)/);
-      if (!e && ime && fs.existsSync(path.join(SKENOVI, ime))) { console.log("Sken gotov za " + s + " s: " + ime); return ok({ url: "/skenovi/" + ime, w: v ? Number(v[1]) : 0, h: v ? Number(v[2]) : 0, dpi }); }
+      if (!e && ime && fs.existsSync(path.join(SKENOVI, ime))) { console.log("Sken gotov za " + s + " s: " + ime + (v ? " | slika " + v[1] + "×" + v[2] + " točaka = " + (v[1] / dpi * 2.54).toFixed(1) + " × " + (v[2] / dpi * 2.54).toFixed(1) + " cm" : "")); return ok({ url: "/skenovi/" + ime, w: v ? Number(v[1]) : 0, h: v ? Number(v[2]) : 0, dpi }); }
       const poruka = (greskaTekst || "").trim().split(/\r?\n/).filter(Boolean).pop() || (e && e.message) || "Skeniranje nije uspjelo.";
       console.log("Skeniranje nije uspjelo (" + s + " s): " + poruka + (izlazTekst.trim() ? " | " + izlazTekst.trim() : ""));
       ne(new Error(poruka));

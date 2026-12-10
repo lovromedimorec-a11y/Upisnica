@@ -64,6 +64,7 @@ try {
   $slika.SaveFile($datoteka)
   Write-Output ("DATOTEKA:" + $datoteka)
   Write-Output ("VELICINA:" + $slika.Width + "x" + $slika.Height)
+  Write-Output ("PODRUCJE:" + $maxX + "x" + $maxY + " tocaka pri " + $Dpi + " DPI")
   Write-Output "OK"
 } catch {
   $poruka = $_.Exception.Message
