@@ -7,7 +7,7 @@
 param(
   [Parameter(Mandatory = $true)][int]$Dpi,
   [Parameter(Mandatory = $true)][string]$Izlaz,
-  [int]$Okret = 0   # okret se primjenjuje u pregledniku; ovdje samo za zapis
+  [int]$Okret = 0   # 180: sken se u pregledniku okreće, a skenira se suprotni kut stakla
 )
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -41,6 +41,14 @@ try {
   $sirina = [int][math]::Round(20.8 / 2.54 * $Dpi)
   $visina = [int][math]::Round(29.7 / 2.54 * $Dpi)
   $pocX = 0; $pocY = 0
+  if ($Okret -eq 180) {
+    # Sken se u prikazu okreće za 180°, pa se uzima suprotni kut stakla (knjiga stoji u gornjem desnom kutu).
+    $maxX = $sirina; $maxY = $visina
+    foreach ($p in $stavka.Properties) {
+      try { if ($p.PropertyID -eq 6151) { $maxX = [int]$p.SubTypeMax } elseif ($p.PropertyID -eq 6152) { $maxY = [int]$p.SubTypeMax } } catch { }
+    }
+    $pocX = [math]::Max(0, $maxX - $sirina); $pocY = [math]::Max(0, $maxY - $visina)
+  }
   Postavi $stavka 6149 $pocX                 # početak X
   Postavi $stavka 6150 $pocY                 # početak Y
   Postavi $stavka 6151 $sirina               # širina u točkama

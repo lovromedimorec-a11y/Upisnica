@@ -25,6 +25,10 @@ node server/dodaj-djelatnika.js "Ime Prezime" 1234
 
 Zadano je aplikacija dostupna samo na računalu na kojem radi. Da je otvore i druga računala u istoj mreži, pokrenite je s `set MREZA=1` prije `node server\server.js`, a na drugim računalima otvorite `http://<ime-ili-IP-računala>:8080`.
 
+### Postavka skenera
+
+Datoteka `podaci/skener.json` vrijedi za računalo na kojem je skener spojen. Zadano je `"okret": 0` (knjiga u gornjem lijevom kutu stakla). Skeneri koji kreću s druge strane stakla, npr. Canon CanoScan LiDE 400, trebaju `"okret": 180`. Tada se knjiga stavlja u gornji desni kut, a na skenu je uspravna i u gornjem lijevom kutu.
+
 ### Gdje su podaci
 
 Sve je u jednoj datoteci: `podaci/upisnica.sqlite`. Za sigurnosnu kopiju dovoljno je kopirati tu datoteku dok aplikacija ne radi. Mapa `podaci/` se ne sprema na GitHub.
