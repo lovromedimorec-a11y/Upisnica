@@ -27,7 +27,7 @@ Zadano je aplikacija dostupna samo na računalu na kojem radi. Da je otvore i dr
 
 ### Postavka skenera
 
-Datoteka `podaci/skener.json` vrijedi za računalo na kojem je skener spojen. Zadano je `"okret": 0` (knjiga u gornjem lijevom kutu stakla). Skeneri koji kreću s druge strane stakla, npr. Canon CanoScan LiDE 400, trebaju `"okret": 180`. Tada se knjiga stavlja u gornji desni kut, a na skenu je uspravna i u gornjem lijevom kutu.
+Datoteka `podaci/skener.json` vrijedi za računalo na kojem je skener spojen. Zadano je `"okret": 0`. Knjiga se uvijek stavlja u kut stakla označen strelicom, jer skener ondje počinje snimati; suprotni rub stakla skener ne doseže. Ako je strelica na kutu bližem djelatniku (npr. Canon CanoScan LiDE 400, strelica dolje lijevo), knjiga se stavlja vrhom prema djelatniku, a okret ostaje 0. Na skenu je tada uspravna i u gornjem lijevom kutu. `"okret": 180` treba samo skeneru na kojem je slika okrenuta naglavce i kad knjiga leži u kutu sa strelicom.
 
 ### OCR stražnje korice
 
