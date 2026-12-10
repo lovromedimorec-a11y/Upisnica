@@ -20,6 +20,15 @@ const SKICA = path.join(__dirname, "..", "sucelje", "Upisnica.dc.html");
 const SKENOVI = path.join(__dirname, "..", "podaci", "skenovi");
 fs.mkdirSync(SKENOVI, { recursive: true });
 
+// Postavke skenera za ovo računalo (podaci/skener.json). Skeneri kreću s različitih strana stakla,
+// pa se sken po potrebi okreće: "okret": 0 (zadano) ili 180 (npr. Canon CanoScan LiDE 400).
+const POSTAVKE_SKENERA = path.join(__dirname, "..", "podaci", "skener.json");
+if (!fs.existsSync(POSTAVKE_SKENERA)) fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify({ okret: 0 }, null, 2) + "\n");
+function okretSkena() {
+  try { const o = Number(JSON.parse(fs.readFileSync(POSTAVKE_SKENERA, "utf8")).okret) || 0; return [0, 90, 180, 270].includes(o) ? o : 0; }
+  catch (e) { return 0; }
+}
+
 // Skeniranje: PowerShell skripta upravlja skenerom preko Windows WIA i sprema JPEG u podaci/skenovi.
 let skeniranjeUTijeku = false;
 function skeniraj(dpi) {
@@ -32,7 +41,7 @@ function skeniraj(dpi) {
     // stdin mora biti zatvoren: PowerShell pokrenut s preusmjerenim ulazom inače čeka unos i nikad ne završi.
     const pocetak = Date.now();
     console.log("Skeniranje na " + dpi + " DPI…");
-    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz],
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz, "-Okret", String(okretSkena())],
       { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let izlazTekst = "", greskaTekst = "", gotovo = false;
     ps.stdout.on("data", d => { izlazTekst += d.toString("utf8"); });
@@ -140,7 +149,7 @@ async function api(req, res, put) {
     const b = await citajJson(req);
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
-    try { return posalji(res, 200, { url: await skeniraj(dpi) }); }
+    try { return posalji(res, 200, { url: await skeniraj(dpi), okret: okretSkena() }); }
     catch (e) { return posalji(res, 500, { greska: e.message }); }
   }
   if (req.method === "GET" && put.startsWith("/skenovi/")) {

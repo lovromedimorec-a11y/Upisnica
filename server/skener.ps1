@@ -6,7 +6,8 @@
 # Poziva ga server/server.js:  powershell -File skener.ps1 -Dpi 75 -Izlaz C:\...\sken   (nastavak dodaje skripta)
 param(
   [Parameter(Mandatory = $true)][int]$Dpi,
-  [Parameter(Mandatory = $true)][string]$Izlaz
+  [Parameter(Mandatory = $true)][string]$Izlaz,
+  [int]$Okret = 0   # okret se primjenjuje u pregledniku; ovdje samo za zapis
 )
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -37,10 +38,13 @@ try {
   Postavi $stavka 6146 1                     # boja
   Postavi $stavka 6147 $Dpi                  # vodoravna razlučivost
   Postavi $stavka 6148 $Dpi                  # okomita razlučivost
-  Postavi $stavka 6149 0                     # početak X
-  Postavi $stavka 6150 0                     # početak Y
-  Postavi $stavka 6151 ([int][math]::Round(20.8 / 2.54 * $Dpi))   # širina u točkama
-  Postavi $stavka 6152 ([int][math]::Round(29.7 / 2.54 * $Dpi))   # visina u točkama
+  $sirina = [int][math]::Round(20.8 / 2.54 * $Dpi)
+  $visina = [int][math]::Round(29.7 / 2.54 * $Dpi)
+  $pocX = 0; $pocY = 0
+  Postavi $stavka 6149 $pocX                 # početak X
+  Postavi $stavka 6150 $pocY                 # početak Y
+  Postavi $stavka 6151 $sirina               # širina u točkama
+  Postavi $stavka 6152 $visina               # visina u točkama
 
   $faza = "skeniranje"
   try { $slika = $stavka.Transfer($JPEG) } catch { $faza = "skeniranje (zadani format)"; $slika = $stavka.Transfer() }
