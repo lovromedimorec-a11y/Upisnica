@@ -52,6 +52,8 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 .scanbox.click:hover .sc-hint{opacity:1}
 .sc-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 10px;border-radius:999px;background:rgba(11,18,34,.85);color:var(--k17);font:600 12px/1 Inter,sans-serif;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
 .sc-cover{position:absolute;left:0;right:0;bottom:0;background:var(--k1)}
+.sc-prog{position:absolute;left:8%;right:8%;bottom:16%;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+.sc-prog div{height:100%;background:#5eead4;border-radius:4px;transition:width .25s linear}
 .sc-bar{position:absolute;left:-4%;right:-4%;height:4px;margin-top:-2px;background:#c7f9ff;box-shadow:0 0 18px 6px rgba(94,234,212,.75),0 0 60px 18px rgba(94,234,212,.35);border-radius:2px}
 .sc-warm{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(94,234,212,.25),transparent 60%);animation:scWarm .7s ease-in-out infinite alternate}
 @keyframes scWarm{from{opacity:.3}to{opacity:1}}
@@ -482,6 +484,11 @@ body:has(.root.lt){background:#f5f3ee}
           <sc-if value="{{ noCover }}" hint-placeholder-val="{{ true }}">
             <div style="text-align: center; color: var(--k25); font-size: 14px; line-height: 1.6; padding: 16px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 10px;"><rect x="3" y="12" width="18" height="7" rx="1.5"></rect><path d="M5 12 17 5"></path><path d="M7 16h6"></path></svg>Položite knjigu na skener<br>i <b style="color: var(--k17);">kliknite ovdje</b> (ili <kbd>F2</kbd>)</div>
           </sc-if>
+          <sc-if value="{{ scProg }}" hint-placeholder-val="{{ false }}">
+            <div class="sc-warm" style="animation: none; opacity: .5;"></div>
+            <div class="sc-prog"><div style="width: {{ progW }}%;"></div></div>
+            <div class="sc-badge">{{ progTxt }} · Esc: prekid</div>
+          </sc-if>
           <sc-if value="{{ scWarm }}" hint-placeholder-val="{{ false }}">
             <div class="sc-warm"></div>
             <div class="sc-badge">{{ scWarmText }}</div>
@@ -845,11 +852,21 @@ var SW = 20.8, SH = 29.7;
 // pa se rez radi klikom na njezin gornji lijevi kut.
 // Opcije skenera (Lovro 11.12.): po računalu; u skici se pamte u pregledniku, u aplikaciji u podaci/skener.json.
 function skZadano(){
-  var d = { uredjaj: "", okret: 0, dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true };
+  var d = { uredjaj: "", okret: 0, dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true, vremena: {} };
   try { var s = (typeof window !== "undefined" && window.SKENER_POSTAVKE_POCETNE) || JSON.parse(localStorage.getItem("upisnica-skener") || "null"); if (s) Object.keys(d).forEach(function(k){ if (s[k] !== undefined && s[k] !== null) d[k] = s[k]; }); } catch(e){}
   return d;
 }
 // Skraćeni sken (OCR, skenovi 2–5: samo površina formata) odmah se prikazuje povećan preko cijelog okvira (Lovro 11.12.).
+// Procjena trajanja skena (s) iz zapamćenih skenova: po DPI-ju, linearno po visini skenirane površine.
+function procjenaSkena(vremena, dpi, vis){
+  var a = ((vremena || {})[String(dpi)] || []).filter(function(x){ return x && x.t > 0 && x.v > 0; });
+  if (!a.length) return 0;
+  var v1 = Math.min.apply(null, a.map(function(x){ return x.v; })), v2 = Math.max.apply(null, a.map(function(x){ return x.v; }));
+  if (v2 - v1 < 3) { var r = a[a.length - 1]; return Math.max(1, r.t * (0.25 + 0.75 * vis / r.v)); }
+  var n = a.length, sx = 0, sy = 0, sxx = 0, sxy = 0; a.forEach(function(x){ sx += x.v; sy += x.t; sxx += x.v * x.v; sxy += x.v * x.t; });
+  var b = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - b * sx) / n;
+  return Math.max(1, c + b * vis);
+}
 function pogled(c, cr){
   if (cr) return cr;
   if (!c || !c.img || !c.iw || !c.ih || (c.iw >= SW - 0.3 && c.ih >= SH - 0.3)) return null;
@@ -1323,7 +1340,8 @@ class Component extends DCLogic {
       scSweepText: st.ocr ? "Skeniranje stražnje korice · " + ((st.skP || {}).dpiO || "300") + " DPI" : ("Skeniranje · " + st.dpi + " DPI"),
       scanCls: "scanbox" + (st.scan ? "" : " click") + (st.cmode && self.aktiv().c && self.aktiv().c.raw ? " xh" : ""),
       scanTitle: "",
-      scWarm: st.scan === "warm", scSweep: st.scan === "sweep", scCrop: st.scan === "crop", scIdle: !st.scan,
+      scProg: !!st.prog && !!st.scan && st.scan !== "read", progW: self.progVals().w, progTxt: self.progVals().txt,
+      scWarm: st.scan === "warm" && !st.prog, scSweep: st.scan === "sweep", scCrop: st.scan === "crop", scIdle: !st.scan,
       scCoverCls: "sc-cover d" + (st.ocr ? "300" : ((st.slot || 1) === 1 ? st.dpi : (st.dpiX || "150"))), scBarCls: "sc-bar d" + (st.ocr ? "300" : ((st.slot || 1) === 1 ? st.dpi : (st.dpiX || "150"))),
       scanHintText: st.cover ? "Klik skenira ponovo" : "Klik pokreće skener",
       toggleCrop: function(){ self.setState({ crop: !self.state.crop }); },
@@ -1420,7 +1438,7 @@ class Component extends DCLogic {
     var self = this; if (this.state.skPr === "radi") return;
     this.setState({ skPr: "radi" });
     if (typeof window !== "undefined" && window.SKENER) {
-      window.SKENER(75).then(function(r){ self.setState({ skPr: { img: r.url, iw: r.w / r.dpi * 2.54, ih: r.h / r.dpi * 2.54 } }); }, function(err){ self.setState({ skPr: null, status: (err && err.message) || "Probni sken nije uspio.", kind: "warn" }); });
+      self.skeniraj(75).then(function(r){ self.setState({ skPr: { img: r.url, iw: r.w / r.dpi * 2.54, ih: r.h / r.dpi * 2.54 } }); }, function(err){ self.setState({ skPr: null, status: (err && err.message) || "Probni sken nije uspio.", kind: "warn" }); });
       return;
     }
     setTimeout(function(){ self.setState({ skPr: { img: "", iw: 21.6, ih: 29.7 } }); }, 1600);
@@ -1451,6 +1469,27 @@ class Component extends DCLogic {
       o.bkW = 13.2 / pr.iw * 100; o.bkH = 20.6 / pr.ih * 100; o.bkL = ok ? 100 - o.bkW : 0; o.bkT = ok ? 100 - o.bkH : 0;
     }
     return o;
+  }
+  skeniraj(dpi, p){
+    // Pravi skener uz traku napretka (Lovro 11.12.): procjena iz trajanja prethodnih skenova na ovom računalu.
+    var self = this; var vis = p && p.visina ? p.visina : SH + 0.3;
+    var est = procjenaSkena((this.state.skP || {}).vremena, dpi, vis);
+    var t0 = Date.now(); clearInterval(this._progT);
+    this.setState({ prog: { t0: t0, est: est, dpi: dpi }, progNow: t0 });
+    this._progT = setInterval(function(){ self.setState({ progNow: Date.now() }); }, 250);
+    var kraj = function(){ clearInterval(self._progT); self.setState({ prog: null }); };
+    return window.SKENER(dpi, p).then(function(r){
+      kraj(); if (r && r.vremena) self.setState({ skP: Object.assign({}, self.state.skP, { vremena: r.vremena }) });
+      return r;
+    }, function(err){ kraj(); throw err; });
+  }
+  progVals(){
+    var p = this.state.prog; if (!p) return { w: 0, txt: "" };
+    var el = ((this.state.progNow || Date.now()) - p.t0) / 1000;
+    var co = this.state.ocr ? "Skeniranje stražnje korice" : "Skeniranje";
+    if (!p.est) return { w: 0, txt: co + " · " + p.dpi + " DPI · " + Math.round(el) + " s (prvi sken: mjerim trajanje)" };
+    var ost = Math.ceil(p.est - el);
+    return { w: Math.min(98, el / p.est * 100), txt: co + " · " + p.dpi + " DPI · " + (ost > 0 ? "još " + ost + " s" : "pri kraju…") };
   }
   aktiv(){
     // Sken koji je prikazan u okviru: 1 = naslovnica (cover, cr), 2–5 = dodatni skenovi (extras[n], njegov cr).
@@ -1684,7 +1723,7 @@ class Component extends DCLogic {
       var gotov = function(x){ if (self._tok !== tok) return; var xx = Object.assign({}, self.state.extras || {}); xx[n] = x; self.setState({ scan: null, extras: xx, cmode: "xcrop", cstart: null, mouse: null, status: "Sken " + n + " gotov (" + dx + " DPI). Kliknite " + kutK(x) + " kut stranice. Enter: bez reza · Esc: obriši sken.", kind: "ok" }); };
       this.setState({ scan: "warm", extras: x0, crop: false, cmode: null, cstart: null, status: "Skeniranje (sken " + n + ") na " + dx + " DPI" + (pov ? " (" + cm1(pov.sirina) + " × " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
       if (typeof window !== "undefined" && window.SKENER) {
-        window.SKENER(dx, pov).then(function(r){
+        self.skeniraj(dx, pov).then(function(r){
           var okret = (r && r.okret) || 0; var ima = !!(r && r.w && r.dpi);
           gotov({ raw: true, img: r.url, okret: okret, dd: okret === 180 && ima, dpi: ima ? r.dpi : 0, iw: ima ? r.w / r.dpi * 2.54 : SW, ih: ima ? r.h / r.dpi * 2.54 : SH, naslov: "", autor: "", c: 2, bw: SW, bh: SH, sp: 0, cr: null });
         }, function(err){ self.setState({ scan: null, status: (err && err.prekinuto) ? "Skeniranje prekinuto." : ((err && err.message) || "Skeniranje nije uspjelo."), kind: (err && err.prekinuto) ? "info" : "warn" }); });
@@ -1700,7 +1739,7 @@ class Component extends DCLogic {
     // Pravi skener (u radećoj aplikaciji window.SKENER skenira preko poslužitelja); u skici ostaje simulacija.
     if (typeof window !== "undefined" && window.SKENER) {
       this.setState({ scan: "warm", cover: null, ocrPrije: null, crop: false, cr: null, spine: null, cstart: null, cmode: null, status: "Skeniranje na " + st.dpi + " DPI…", kind: "info" });
-      window.SKENER(st.dpi).then(function(r){
+      self.skeniraj(st.dpi).then(function(r){
         var url = typeof r === "string" ? r : r.url; var okret = (r && r.okret) || 0;
         var iw = (r && r.w && r.dpi) ? r.w / r.dpi * 2.54 : SW, ih = (r && r.h && r.dpi) ? r.h / r.dpi * 2.54 : SH; // veličina skena u cm
         var dd = okret === 180 && !!(r && r.w && r.dpi); self.setState({ scan: null, cover: { raw: true, img: url, okret: okret, dd: dd, dpi: (r && r.w && r.dpi) ? r.dpi : 0, iw: iw, ih: ih, naslov: f.naslov || "", autor: f.autor || "", c: 2, src: "skenirana na " + st.dpi + " DPI", bw: SW, bh: SH, sp: 0 }, cmode: "crop", status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite " + (dd ? "gornji lijevi" : "donji desni") + " kut korice.", kind: "ok" });
@@ -1753,7 +1792,7 @@ class Component extends DCLogic {
     var nas = "Položite stražnju koricu na skener. Skeniranje na " + ((st.skP || {}).dpiO || "300") + " DPI" + (pov ? " (" + cm1(pov.sirina) + " × " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.";
     this.setState({ scan: "warm", ocr: true, ocrPrije: prije, cover: null, cr: null, spine: null, cstart: null, cmode: null, slot: 1, mouse: null, status: nas, kind: "info" });
     if (typeof window !== "undefined" && window.OCR && window.SKENER) {
-      window.SKENER(Number((st.skP || {}).dpiO) || 300, Object.assign({ sivo: !!(st.skP || {}).sivo }, pov || {})).then(function(r){
+      self.skeniraj(Number((st.skP || {}).dpiO) || 300, Object.assign({ sivo: !!(st.skP || {}).sivo }, pov || {})).then(function(r){
         var okret = (r && r.okret) || 0; var ima = !!(r && r.w && r.dpi);
         pokaziSken({ raw: true, ocr: true, img: r.url, okret: okret, dd: okret === 180 && ima, dpi: ima ? r.dpi : 0, iw: ima ? r.w / r.dpi * 2.54 : SW, ih: ima ? r.h / r.dpi * 2.54 : SH, naslov: "", autor: "", c: 2, bw: SW, bh: SH, sp: 0 });
       }, greska);

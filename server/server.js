@@ -67,6 +67,16 @@ function spremiPostavkeSkenera(b) {
   fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify(p, null, 2) + "\n");
   return p;
 }
+// Trajanje skenova (za traku napretka): po DPI-ju zadnjih 8 skenova, visina u cm i trajanje u s.
+function zapamtiTrajanje(dpi, visina, sekunde) {
+  try {
+    let s = {}; try { s = JSON.parse(fs.readFileSync(POSTAVKE_SKENERA, "utf8")) || {}; } catch (e) { }
+    const vr = s.vremena || {}, k = String(dpi);
+    vr[k] = (vr[k] || []).concat([{ v: Math.round(visina * 10) / 10, t: Math.round(sekunde * 10) / 10 }]).slice(-8);
+    s.vremena = vr;
+    fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify(s, null, 2) + "\n");
+  } catch (e) { console.log("Trajanje skena nije zapamćeno: " + e.message); }
+}
 function popisSkenera() {
   return new Promise((ok, ne) => {
     if (process.platform !== "win32") return ok([]);
@@ -112,6 +122,7 @@ function skeniraj(dpi, sirina, visina, sivo) {
       const m = izlazTekst.match(/DATOTEKA:(.+)/);
       const ime = m ? path.basename(m[1].trim()) : "";
       const v = izlazTekst.match(/VELICINA:(\d+)x(\d+)/);
+      if (!e && ime && fs.existsSync(path.join(SKENOVI, ime)) && v) zapamtiTrajanje(dpi, Number(v[2]) / dpi * 2.54, (Date.now() - pocetak) / 1000);
       if (!e && ime && fs.existsSync(path.join(SKENOVI, ime))) { console.log("Sken gotov za " + s + " s: " + ime + (v ? " | slika " + v[1] + "×" + v[2] + " točaka = " + (v[1] / dpi * 2.54).toFixed(1) + " × " + (v[2] / dpi * 2.54).toFixed(1) + " cm" : "")); return ok({ url: "/skenovi/" + ime, w: v ? Number(v[1]) : 0, h: v ? Number(v[2]) : 0, dpi }); }
       const poruka = (greskaTekst || "").trim().split(/\r?\n/).filter(Boolean).pop() || (e && e.message) || "Skeniranje nije uspjelo.";
       console.log("Skeniranje nije uspjelo (" + s + " s): " + poruka + (izlazTekst.trim() ? " | " + izlazTekst.trim() : ""));
@@ -305,7 +316,7 @@ async function api(req, res, put) {
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
     const cm = v => { const n = Number(v); return n > 0 && n < 60 ? Math.round(n * 10) / 10 : 0; };
-    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena() })); }
+    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena(), vremena: postavkeSkenera().vremena || {} })); }
     catch (e) { return posalji(res, e.prekinuto ? 409 : 500, { greska: e.message, prekinuto: !!e.prekinuto }); }
   }
   if (req.method === "GET" && put === "/api/skener-uredjaji") {

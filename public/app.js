@@ -159,7 +159,7 @@ async function pokreni() {
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
   window.OCR = n => prepoznajTekst(n); // označeni dio skena stražnje korice → Windows OCR na poslužitelju
   // Pravi skener preko poslužitelja (Windows WIA). p = { sirina, visina } u cm: skenira se samo ta površina od kuta knjige.
-  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, w: d.w, h: d.h, dpi: d.dpi }),
+  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena }),
     e => { if (/prekinuto/i.test(e.message)) e.prekinuto = true; throw e; });
   window.SKENER_PREKID = () => zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); // Esc tijekom skeniranja
   const podaci = await zahtjev("/api/podaci");
