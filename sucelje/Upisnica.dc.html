@@ -654,7 +654,10 @@ body:has(.root.lt){background:#f5f3ee}
 
         <label class="{{ sk.sivoCls }}" style="justify-content: flex-start;"><input type="checkbox" checked="{{ sk.sivo }}" onChange="{{ sk.onSivo }}"> OCR u sivim tonovima (brži sken; za tekst boja nije potrebna)</label>
 
-        <div class="skn" style="margin-top: auto;">{{ sk.profilTxt }}</div>
+        <div style="margin-top: auto; display: flex; align-items: center; gap: 12px;">
+          <div class="skn" style="margin: 0; flex: 1 1 auto;">{{ sk.profilTxt }}</div>
+          <button class="btn pri" style="height: 40px; flex-shrink: 0;" onClick="{{ sk.spremi }}">{{ sk.spremiTxt }}</button>
+        </div>
       </div>
 
       <div style="flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: var(--k4); border: 1px solid var(--k9);">
@@ -1489,19 +1492,29 @@ class Component extends DCLogic {
     var uzmi = function(o){ var r = {}; PROFIL.forEach(function(k){ r[k] = o[k]; }); return r; };
     prof[p0.uredjaj || ""] = uzmi(p0);
     var p = Object.assign({}, p0);
-    if (patch.uredjaj !== undefined && patch.uredjaj !== p0.uredjaj) { var z = skPrazno(); Object.assign(p, z, prof[patch.uredjaj] || {}); patch = Object.assign({}, patch, { dpiN: p.dpiN, dpiX: p.dpiX }); }
+    if (patch.uredjaj !== undefined && patch.uredjaj !== p0.uredjaj) {
+      if (prof[patch.uredjaj] || p0.uredjaj) Object.assign(p, skPrazno(), prof[patch.uredjaj] || {}); // iz „Prvi pronađeni” u konkretan skener: postavke ostaju
+      patch = Object.assign({}, patch, { dpiN: p.dpiN, dpiX: p.dpiX });
+    }
     Object.assign(p, patch); prof[p.uredjaj || ""] = uzmi(p); p.profili = prof;
-    var upd = { skP: p };
+    var upd = { skP: p, skSpr: null };
     if (patch.dpiN) upd.dpi = patch.dpiN; if (patch.dpiX) upd.dpiX = patch.dpiX;
     this.setState(upd);
     try { localStorage.setItem("upisnica-skener", JSON.stringify(p)); } catch(e){}
     if (typeof window !== "undefined" && window.SKENER_SPREMI) { var self = this; window.SKENER_SPREMI(p).catch(function(err){ self.setState({ status: "Postavke skenera nisu spremljene: " + err.message, kind: "warn" }); }); }
   }
+  spremiSk(naziv){
+    var self = this; var p = this.state.skP;
+    try { localStorage.setItem("upisnica-skener", JSON.stringify(p)); } catch(e){}
+    var gotovo = function(){ var d = new Date(); var t = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); self.setState({ skSpr: t, status: "Postavke spremljene za skener: " + naziv + ".", kind: "ok" }); };
+    if (typeof window !== "undefined" && window.SKENER_SPREMI) window.SKENER_SPREMI(p).then(gotovo, function(err){ self.setState({ status: "Postavke nisu spremljene: " + err.message, kind: "warn" }); });
+    else gotovo();
+  }
   osvjeziUredjaje(){
     var self = this;
     if (typeof window !== "undefined" && window.SKENER_UREDJAJI) {
       this.setState({ skUr: null, skUrMsg: "Tražim spojene skenere…" });
-      window.SKENER_UREDJAJI().then(function(l){ self.setState({ skUr: l, skUrMsg: l.length ? "" : "Nije pronađen nijedan skener. Provjerite je li spojen i uključen." }); }, function(err){ self.setState({ skUr: [], skUrMsg: err.message }); });
+      window.SKENER_UREDJAJI().then(function(l){ self.setState({ skUr: l, skUrMsg: l.length ? "" : "Nije pronađen nijedan skener. Provjerite je li spojen i uključen." }); if (l.length && !(self.state.skP || {}).uredjaj) self.setSk({ uredjaj: l[0].id }); }, function(err){ self.setState({ skUr: [], skUrMsg: err.message }); });
       return;
     }
     this.setState({ skUr: [{ id: "sim-1", naziv: "Canon CanoScan LiDE 400 (simulacija)" }, { id: "sim-2", naziv: "Skener u radnji (simulacija)" }], skUrMsg: "" });
@@ -1540,7 +1553,8 @@ class Component extends DCLogic {
       rezerva: st.skRez !== undefined ? st.skRez : String(p.rezerva).replace(".", ","), onRezerva: function(e){ self.setState({ skRez: e.target.value }); },
       onRezervaBlur: function(){ var v = parseFloat(String(self.state.skRez !== undefined ? self.state.skRez : p.rezerva).replace(",", ".")); if (!(v >= 0 && v <= 5)) v = 1; self.setState({ skRez: undefined }); self.setSk({ rezerva: String(v) }); },
       sivo: !!p.sivo, sivoCls: "skopt sm" + (p.sivo ? " on" : ""), onSivo: function(e){ self.setSk({ sivo: !!e.target.checked }); },
-      profilTxt: "Profil: " + naziv + ". Promjene se spremaju odmah i vrijede za ovo računalo; mijenjati ih možete kad god zatreba."
+      profilTxt: (st.skSpr ? "Spremljeno za: " + naziv + " (" + st.skSpr + "). " : "Profil: " + naziv + ". ") + "Postavke se pamte uz ovaj skener i mijenjaju kad god zatreba.",
+      spremiTxt: "Spremi za ovaj skener", spremi: function(){ self.spremiSk(naziv); }
     };
     if (pr) {
       var c = skenSlika(pr, p); var sl = slikaStil(c);
