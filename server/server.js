@@ -56,8 +56,10 @@ function okretSkena() {
 }
 
 // Skeniranje: PowerShell skripta upravlja skenerom preko Windows WIA i sprema JPEG u podaci/skenovi.
-let skeniranjeUTijeku = false;
-function skeniraj(dpi) {
+let skeniranjeUTijeku = false, trenutniSken = null;
+// Esc tijekom skeniranja: prekida skeniranje bez slike (WIA ne predaje djelomičnu sliku).
+function prekiniSken() { if (trenutniSken) { trenutniSken.prekinut = true; trenutniSken.kill(); return true; } return false; }
+function skeniraj(dpi, sirina, visina) {
   return new Promise((ok, ne) => {
     if (process.platform !== "win32") return ne(new Error("Skener radi samo kad aplikacija radi na Windowsima, na računalu na koje je skener spojen."));
     if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
@@ -66,14 +68,16 @@ function skeniraj(dpi) {
     const izlaz = path.join(SKENOVI, osnova); // skripta dodaje nastavak (.jpg, .png ili .bmp)
     // stdin mora biti zatvoren: PowerShell pokrenut s preusmjerenim ulazom inače čeka unos i nikad ne završi.
     const pocetak = Date.now();
-    console.log("Skeniranje na " + dpi + " DPI…");
-    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz, "-Okret", String(okretSkena())],
+    console.log("Skeniranje na " + dpi + " DPI" + (visina ? " (površina " + sirina + " × " + visina + " cm)" : " (cijelo staklo)") + "…");
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz, "-Okret", String(okretSkena()), "-Sirina", String(sirina || 0), "-Visina", String(visina || 0)],
       { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    trenutniSken = ps;
     let izlazTekst = "", greskaTekst = "", gotovo = false;
     ps.stdout.on("data", d => { izlazTekst += d.toString("utf8"); });
     ps.stderr.on("data", d => { greskaTekst += d.toString("utf8"); });
     const kraj = (e) => {
-      if (gotovo) return; gotovo = true; clearTimeout(rok); skeniranjeUTijeku = false;
+      if (gotovo) return; gotovo = true; clearTimeout(rok); skeniranjeUTijeku = false; trenutniSken = null;
+      if (ps.prekinut) { console.log("Skeniranje prekinuto (Esc)."); return ne(Object.assign(new Error("Skeniranje prekinuto."), { prekinuto: true })); }
       const s = ((Date.now() - pocetak) / 1000).toFixed(1);
       const m = izlazTekst.match(/DATOTEKA:(.+)/);
       const ime = m ? path.basename(m[1].trim()) : "";
@@ -90,16 +94,31 @@ function skeniraj(dpi) {
 }
 
 // OCR stražnje korice: preglednik pošalje označeni dio skena (300 DPI), poslužitelj ga čita ugrađenim Windows OCR-om (server/ocr.ps1).
-// Redci se spajaju u odlomak, a riječi prelomljene crticom na kraju retka spajaju se natrag.
+// Redci se spajaju u odlomke (Lovro 11.12., opcija A): gdje je na korici veći razmak između redaka,
+// u Opisu je prazan red. Riječi prelomljene crticom na kraju retka spajaju se natrag.
 function slozenTekst(t) {
-  const redci = String(t || "").split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+  const redci = String(t || "").split(/\r?\n/).map(r => {
+    const m = /^(\d+)\t(\d+)\t(.*)$/.exec(r);
+    return m ? { y: Number(m[1]), h: Number(m[2]), t: m[3].trim() } : { y: null, h: 0, t: r.trim() };
+  }).filter(r => r.t);
+  const visine = redci.map(r => r.h).filter(h => h > 0).sort((a, b) => a - b);
+  const h = visine.length ? visine[Math.floor(visine.length / 2)] : 0; // uobičajena visina retka
+  const koraci = [];
+  for (let i = 1; i < redci.length; i++) if (redci[i].y !== null && redci[i - 1].y !== null) koraci.push(redci[i].y - redci[i - 1].y);
+  const uobicajeni = koraci.filter(k => k > 0).sort((a, b) => a - b)[Math.floor(koraci.filter(k => k > 0).length / 2)] || 0;
+  const odlomci = [];
   let out = "";
-  for (const r of redci) {
-    if (!out) { out = r; continue; }
-    if (/[A-Za-zČĆŽŠĐčćžšđ]-$/.test(out) && /^[a-zčćžšđ]/.test(r)) out = out.slice(0, -1) + r;
-    else out += " " + r;
-  }
-  return out.replace(/\s+/g, " ").trim();
+  redci.forEach((r, i) => {
+    const p = redci[i - 1];
+    const korak = p && r.y !== null && p.y !== null ? r.y - p.y : 0;
+    const noviOdlomak = p && h > 0 && uobicajeni > 0 && (korak > uobicajeni * 1.45 || korak < 0);
+    if (noviOdlomak && out) { odlomci.push(out); out = ""; }
+    if (!out) { out = r.t; return; }
+    if (/[A-Za-zČĆŽŠĐčćžšđ]-$/.test(out) && /^[a-zčćžšđ]/.test(r.t)) out = out.slice(0, -1) + r.t;
+    else out += " " + r.t;
+  });
+  if (out) odlomci.push(out);
+  return odlomci.map(o => o.replace(/\s+/g, " ").trim()).join("\n\n");
 }
 function prepoznaj(dataUrl) {
   const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
@@ -253,8 +272,12 @@ async function api(req, res, put) {
     const b = await citajJson(req);
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
-    try { return posalji(res, 200, Object.assign(await skeniraj(dpi), { okret: okretSkena() })); }
-    catch (e) { return posalji(res, 500, { greska: e.message }); }
+    const cm = v => { const n = Number(v); return n > 0 && n < 60 ? Math.round(n * 10) / 10 : 0; };
+    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina)), { okret: okretSkena() })); }
+    catch (e) { return posalji(res, e.prekinuto ? 409 : 500, { greska: e.message, prekinuto: !!e.prekinuto }); }
+  }
+  if (req.method === "POST" && put === "/api/skeniraj-prekid") {
+    return posalji(res, 200, { prekinuto: prekiniSken() });
   }
   if (req.method === "GET" && put.startsWith("/skenovi/")) {
     const ime = put.slice("/skenovi/".length);

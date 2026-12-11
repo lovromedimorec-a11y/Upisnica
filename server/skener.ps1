@@ -6,7 +6,9 @@
 param(
   [Parameter(Mandatory = $true)][int]$Dpi,
   [Parameter(Mandatory = $true)][string]$Izlaz,
-  [int]$Okret = 0   # 180: sken se u pregledniku okreće, a skenira se suprotni kut stakla
+  [int]$Okret = 0,  # 180: sken se u pregledniku okreće, a skenira se suprotni kut stakla
+  [double]$Sirina = 0,  # cm; 0 = cijelo staklo. Skener kreće od kuta u kojem leži knjiga,
+  [double]$Visina = 0   # pa manja površina znači kraći prolaz (OCR i skenovi 2–5 kad je format poznat).
 )
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -45,6 +47,8 @@ try {
   }
   if ($maxX -eq $null) { $maxX = [int][math]::Round(21.6 / 2.54 * $Dpi) }
   if ($maxY -eq $null) { $maxY = [int][math]::Round(29.7 / 2.54 * $Dpi) }
+  if ($Sirina -gt 0) { $maxX = [math]::Min($maxX, [int][math]::Round($Sirina / 2.54 * $Dpi)) }
+  if ($Visina -gt 0) { $maxY = [math]::Min($maxY, [int][math]::Round($Visina / 2.54 * $Dpi)) }
   Postavi $stavka 6149 0                     # početak X
   Postavi $stavka 6150 0                     # početak Y
   Postavi $stavka 6151 $maxX                 # širina u točkama (cijelo staklo)

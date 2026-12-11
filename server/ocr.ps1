@@ -51,7 +51,13 @@ try {
 
   $faza = "prepoznavanje"
   $rezultat = Cekaj ($motor.RecognizeAsync($bitmapa)) ([Windows.Media.Ocr.OcrResult])
-  $redci = @($rezultat.Lines | ForEach-Object { $_.Text })
+  # Svaki redak: vrh<TAB>visina<TAB>tekst (u točkama), da poslužitelj prepozna razmak između odlomaka.
+  $redci = @($rezultat.Lines | ForEach-Object {
+    $vrh = 1e9; $dno = 0
+    foreach ($r in $_.Words) { $b = $r.BoundingRect; if ($b.Y -lt $vrh) { $vrh = $b.Y }; if ($b.Y + $b.Height -gt $dno) { $dno = $b.Y + $b.Height } }
+    if ($vrh -gt $dno) { $vrh = 0; $dno = 0 }
+    ([string][int]$vrh) + "`t" + ([string][int]($dno - $vrh)) + "`t" + $_.Text
+  })
   $tok.Dispose()
   if ($ulaz -ne $Slika) { Remove-Item $ulaz -ErrorAction SilentlyContinue }
 
