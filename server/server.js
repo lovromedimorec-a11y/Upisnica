@@ -52,18 +52,32 @@ function odbaciNaslovnice(id) { fs.rmSync(path.join(CEKANJE, String(Number(id)))
 const POSTAVKE_SKENERA = path.join(__dirname, "..", "podaci", "skener.json");
 if (!fs.existsSync(POSTAVKE_SKENERA)) fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify({ okret: 0 }, null, 2) + "\n");
 // Opcije skenera (Lovro 11.12.): djelatnik ih mijenja u Upisnici (lijevi stupac → Opcije skenera).
-const SKENER_ZADANO = { uredjaj: "", okret: 0, dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true };
+const SKENER_ZADANO = { uredjaj: "", okret: 0, zrcalo: false, kutReza: "auto", dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true, profili: {} };
+const KUTEVI = ["auto", "GL", "GD", "DL", "DD"];
+// Profil jednog skenera: samo poznate postavke s dopuštenim vrijednostima.
+function cistiProfil(b) {
+  const p = {}, dpi = v => ["75", "150", "300", "600"].includes(String(v)) ? String(v) : null;
+  if ([0, 90, 180, 270].includes(Number(b.okret))) p.okret = Number(b.okret);
+  if (typeof b.zrcalo === "boolean") p.zrcalo = b.zrcalo;
+  if (KUTEVI.includes(b.kutReza)) p.kutReza = b.kutReza;
+  ["dpiN", "dpiO", "dpiX"].forEach(k => { if (dpi(b[k])) p[k] = dpi(b[k]); });
+  const r = parseFloat(String(b.rezerva).replace(",", ".")); if (r >= 0 && r <= 5) p.rezerva = String(r);
+  if (typeof b.sivo === "boolean") p.sivo = b.sivo;
+  return p;
+}
 function postavkeSkenera() {
   let s = {}; try { s = JSON.parse(fs.readFileSync(POSTAVKE_SKENERA, "utf8")) || {}; } catch (e) { }
   return Object.assign({}, SKENER_ZADANO, s);
 }
 function spremiPostavkeSkenera(b) {
-  const p = postavkeSkenera(), dpi = v => ["75", "150", "300", "600"].includes(String(v)) ? String(v) : null;
+  const p = postavkeSkenera();
   if (typeof b.uredjaj === "string" && b.uredjaj.length < 300) p.uredjaj = b.uredjaj;
-  if ([0, 180].includes(Number(b.okret))) p.okret = Number(b.okret);
-  ["dpiN", "dpiO", "dpiX"].forEach(k => { if (dpi(b[k])) p[k] = dpi(b[k]); });
-  const r = parseFloat(String(b.rezerva).replace(",", ".")); if (r >= 0 && r <= 5) p.rezerva = String(r);
-  if (typeof b.sivo === "boolean") p.sivo = b.sivo;
+  Object.assign(p, cistiProfil(b));
+  if (b.profili && typeof b.profili === "object") {
+    const prof = {};
+    Object.keys(b.profili).slice(0, 20).forEach(id => { if (id.length < 300 && b.profili[id] && typeof b.profili[id] === "object") prof[id] = cistiProfil(b.profili[id]); });
+    p.profili = prof;
+  }
   fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify(p, null, 2) + "\n");
   return p;
 }
@@ -316,7 +330,7 @@ async function api(req, res, put) {
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
     const cm = v => { const n = Number(v); return n > 0 && n < 60 ? Math.round(n * 10) / 10 : 0; };
-    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena(), vremena: postavkeSkenera().vremena || {} })); }
+    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena(), zrcalo: !!postavkeSkenera().zrcalo, vremena: postavkeSkenera().vremena || {} })); }
     catch (e) { return posalji(res, e.prekinuto ? 409 : 500, { greska: e.message, prekinuto: !!e.prekinuto }); }
   }
   if (req.method === "GET" && put === "/api/skener-uredjaji") {

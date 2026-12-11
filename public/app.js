@@ -90,16 +90,17 @@ function zabiljeziPromjene(prije, sada) {
 function ucitajSliku(url) {
   return new Promise((ok, ne) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ne(new Error("Sken se ne može učitati.")); i.src = url; });
 }
-// Izreže dio skena (cr u cm, u okviru Skener) u platno; okret 180 okreće cijeli sken prije reza.
-async function izrezi({ url, okret, cr, sw, sh, dpi, ax = 0, ay = 0 }) {
+// Izreže dio skena (cr u cm, u okviru Skener) u platno. Sken se najprije okrene (0/90/180/270) i po potrebi zrcali,
+// kao u okviru; ax, ay: pomak (cm) okvira u okrenutoj slici (= minus položaj slike u okviru).
+async function izrezi({ url, okret = 0, zrcalo = false, cr, sw, sh, dpi, ax = 0, ay = 0 }) {
   const slika = await ucitajSliku(url);
-  const W = slika.naturalWidth, H = slika.naturalHeight;
+  const W0 = slika.naturalWidth, H0 = slika.naturalHeight, rot = okret === 90 || okret === 270;
+  const W = rot ? H0 : W0, H = rot ? W0 : H0;
   const cijela = document.createElement("canvas"); cijela.width = W; cijela.height = H;
   const c1 = cijela.getContext("2d");
-  if (okret === 180) { c1.translate(W, H); c1.rotate(Math.PI); }
-  c1.drawImage(slika, 0, 0);
-  // cm → točke: po DPI-ju skena (cijelo staklo), inače razmjerno plohi sw × sh.
-  // ax, ay: pomak okvira u skenu (cm) kad je korica u donjem desnom kutu (okret 180).
+  c1.translate(W / 2, H / 2); if (zrcalo) c1.scale(-1, 1); c1.rotate(okret * Math.PI / 180);
+  c1.drawImage(slika, -W0 / 2, -H0 / 2);
+  // cm → točke: po DPI-ju skena, inače razmjerno plohi sw × sh.
   const px = dpi ? (v => v / 2.54 * dpi) : null;
   const x = Math.max(0, Math.round(px ? px(cr.x0 + ax) : cr.x0 / sw * W)), y = Math.max(0, Math.round(px ? px(cr.y0 + ay) : cr.y0 / sh * H));
   const w = Math.max(1, Math.min(W - x, Math.round(px ? px(cr.w) : cr.w / sw * W))), h = Math.max(1, Math.min(H - y, Math.round(px ? px(cr.h) : cr.h / sh * H)));
@@ -159,7 +160,7 @@ async function pokreni() {
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
   window.OCR = n => prepoznajTekst(n); // označeni dio skena stražnje korice → Windows OCR na poslužitelju
   // Pravi skener preko poslužitelja (Windows WIA). p = { sirina, visina } u cm: skenira se samo ta površina od kuta knjige.
-  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena }),
+  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, zrcalo: !!d.zrcalo, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena }),
     e => { if (/prekinuto/i.test(e.message)) e.prekinuto = true; throw e; });
   window.SKENER_PREKID = () => zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); // Esc tijekom skeniranja
   const podaci = await zahtjev("/api/podaci");

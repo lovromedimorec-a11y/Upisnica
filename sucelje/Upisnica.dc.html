@@ -178,12 +178,18 @@ body:has(.root.lt){background:#f5f3ee}
 .lrow:first-of-type{background:var(--k5)}
 .dobsel{height:30px;padding:0 8px;border-radius:6px;border:1.5px solid var(--k12);background:var(--k0);color:var(--k22);font:600 13px/1 Inter,sans-serif}
 .dobsel:disabled{opacity:.75;border-style:dashed;cursor:not-allowed}
+.skkut{position:absolute;width:26px;height:26px;box-sizing:border-box;pointer-events:none;border:0 solid #f08a3c}
+.skkut.GL{left:0;top:0;border-left-width:5px;border-top-width:5px}
+.skkut.GD{right:0;top:0;border-right-width:5px;border-top-width:5px}
+.skkut.DL{left:0;bottom:0;border-left-width:5px;border-bottom-width:5px}
+.skkut.DD{right:0;bottom:0;border-right-width:5px;border-bottom-width:5px}
 .skg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px 24px;align-items:start;max-width:1100px}
 .skl{font:600 14px/1.3 Inter,sans-serif;padding-top:7px}
 .skn{font:400 12px/1.45 Inter,sans-serif;color:var(--k24);margin-top:6px;max-width:640px}
 .skr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .skopt{display:flex;align-items:center;gap:10px;height:56px;padding:0 14px;border-radius:8px;border:1.5px solid var(--k12);background:var(--k0);color:var(--k22);font:600 13px/1 Inter,sans-serif;cursor:pointer}
 .skopt.on{border-color:var(--k17);background:var(--k11)}
+.skopt.sm{height:40px;justify-content:center;padding:0 8px}
 .skmini{position:relative;width:28px;height:40px;border:1.5px solid currentColor;border-radius:3px;opacity:.8}
 .skmini i{position:absolute;width:13px;height:19px;background:currentColor;border-radius:1px}
 .skprev{position:relative;width:260px;background:#d9d6cf;border:1px solid var(--k12);border-radius:4px;overflow:hidden}
@@ -589,70 +595,94 @@ body:has(.root.lt){background:#f5f3ee}
     </sc-if>
 
     <sc-if value="{{ vSken }}" hint-placeholder-val="{{ false }}">
-      <div class="panel" style="flex: 1 1 auto; min-height: 0; overflow: auto;">
-        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px;">
-          <div style="font-size: 16px; font-weight: 700;">Opcije skenera</div>
-          <div style="font-size: 12px; color: var(--k24);">Vrijede za ovo računalo i skener koji je na njega spojen. Promjene se spremaju odmah.</div>
+    <div class="main" style="height: calc(900px - 160px); min-height: 520px; flex-shrink: 0; display: flex; gap: 16px;">
+      <div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 16px 18px; border-radius: 12px; background: var(--k4); border: 1px solid var(--k9); display: flex; flex-direction: column; gap: 14px; overflow: auto;">
+        <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px;">
+          <div>
+            <label class="lab">Skener</label>
+            <select class="in" value="{{ sk.uredjaj }}" onChange="{{ sk.onUredjaj }}">
+              <sc-for list="{{ sk.uredjaji }}" as="u" hint-placeholder-count="2"><option value="{{ u.id }}">{{ u.naziv }}</option></sc-for>
+            </select>
+          </div>
+          <div>
+            <label class="lab" style="visibility: hidden;">Skener</label>
+            <button class="btn" style="height: 40px; width: 100%;" onClick="{{ sk.osvjezi }}">Osvježi popis skenera</button>
+          </div>
         </div>
-        <div class="skg">
-          <div class="skl">Skener</div>
+        <div class="skn" style="margin-top: -8px;">{{ sk.uredjajNote }}</div>
+
+        <div>
+          <label class="lab">Okret slike</label>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 8px;">
+            <sc-for list="{{ sk.okreti }}" as="o" hint-placeholder-count="4">
+              <button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.txt }}</button>
+            </sc-for>
+            <label class="{{ sk.zrcaloCls }}"><input type="checkbox" checked="{{ sk.zrcalo }}" onChange="{{ sk.onZrcalo }}"> Zrcaljenje</label>
+          </div>
+          <div class="skn">Okrećite dok knjiga na probnom skenu desno ne bude uspravna. Knjiga se tada vidi u kutu: <b>{{ sk.kutKnjigeTxt }}</b>.</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;">
           <div>
-            <div class="skr">
-              <select class="dobsel" style="min-width: 320px; height: 34px;" value="{{ sk.uredjaj }}" onChange="{{ sk.onUredjaj }}">
-                <sc-for list="{{ sk.uredjaji }}" as="u" hint-placeholder-count="2"><option value="{{ u.id }}">{{ u.naziv }}</option></sc-for>
-              </select>
-              <button class="btn" onClick="{{ sk.osvjezi }}">Osvježi popis</button>
+            <label class="lab">Kut reza (početna točka)</label>
+            <select class="in" value="{{ sk.kutReza }}" onChange="{{ sk.onKutReza }}">
+              <sc-for list="{{ sk.kutevi }}" as="k" hint-placeholder-count="5"><option value="{{ k.id }}">{{ k.naziv }}</option></sc-for>
+            </select>
+            <div class="skn">Iz ovog kuta rez kreće; klikom se odabire suprotni kut ({{ sk.kutKlikTxt }}).</div>
+          </div>
+          <div>
+            <label class="lab">Rezerva oko knjige (cm)</label>
+            <input class="in" value="{{ sk.rezerva }}" onChange="{{ sk.onRezerva }}" onBlur="{{ sk.onRezervaBlur }}">
+            <div class="skn">OCR i skenovi 2–5 skeniraju samo format knjige uvećan za rezervu.</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;">
+          <div>
+            <label class="lab">DPI naslovnice</label>
+            <select class="in" value="{{ sk.dpiN }}" onChange="{{ sk.onDpiN }}"><option>75</option><option>150</option><option>300</option><option>600</option></select>
+          </div>
+          <div>
+            <label class="lab">DPI za OCR</label>
+            <select class="in" value="{{ sk.dpiO }}" onChange="{{ sk.onDpiO }}"><option>150</option><option>300</option><option>600</option></select>
+          </div>
+          <div>
+            <label class="lab">DPI skenova 2–5</label>
+            <select class="in" value="{{ sk.dpiX }}" onChange="{{ sk.onDpiX }}"><option>75</option><option>150</option><option>300</option><option>600</option></select>
+          </div>
+        </div>
+
+        <label class="{{ sk.sivoCls }}" style="justify-content: flex-start;"><input type="checkbox" checked="{{ sk.sivo }}" onChange="{{ sk.onSivo }}"> OCR u sivim tonovima (brži sken; za tekst boja nije potrebna)</label>
+
+        <div class="skn" style="margin-top: auto;">{{ sk.profilTxt }}</div>
+      </div>
+
+      <div style="flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: var(--k4); border: 1px solid var(--k9);">
+        <div style="height: 24px; display: flex; align-items: center;">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--k23);">SKENER · PROBA</span>
+        </div>
+        <div style="position: relative; height: calc(900px - 272px); min-height: 418px; aspect-ratio: 7 / 10; align-self: center; flex-shrink: 0; box-sizing: border-box; border-radius: 6px; background: var(--k1); border: 1px dashed var(--k13); overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <sc-if value="{{ sk.imaProbni }}" hint-placeholder-val="{{ false }}">
+            <div class="scv">
+              <img src="{{ sk.prImg }}" alt="Probni sken" draggable="false" style="position: absolute; left: {{ sk.imgL }}%; top: {{ sk.imgT }}%; width: {{ sk.imgW }}%; height: {{ sk.imgH }}%; max-width: none; display: block; pointer-events: none; transform: {{ sk.imgTf }};">
             </div>
-            <div class="skn">{{ sk.uredjajNote }}</div>
-          </div>
-
-          <div class="skl">Položaj knjige</div>
-          <div>
-            <div class="skr">
-              <button class="{{ sk.kut0Cls }}" onClick="{{ sk.kut0 }}"><span class="skmini"><i style="left: 2px; top: 2px;"></i></span>Gornji lijevi kut</button>
-              <button class="{{ sk.kut180Cls }}" onClick="{{ sk.kut180 }}"><span class="skmini"><i style="right: 2px; bottom: 2px;"></i></span>Donji desni kut</button>
-            </div>
-            <div class="skn">U kojem kutu okvira Skener se vidi knjiga. Skener kreće od kuta sa strelicom na staklu; ako je knjiga na skenu u donjem desnom kutu, odaberite donji desni. Provjerite probnim skenom.</div>
-          </div>
-
-          <div class="skl">Probni sken</div>
-          <div>
-            <div class="skr" style="align-items: flex-start;">
-              <button class="btn pri" onClick="{{ sk.probni }}">{{ sk.probniTxt }}</button>
-              <sc-if value="{{ sk.imaProbni }}" hint-placeholder-val="{{ false }}">
-                <div class="skprev" style="height: {{ sk.prH }}px;">
-                  <sc-if value="{{ sk.prImg }}" hint-placeholder-val="{{ false }}"><img src="{{ sk.prImg }}" alt="Probni sken" style="transform: {{ sk.prTf }};"></sc-if>
-                  <sc-if value="{{ sk.prSim }}" hint-placeholder-val="{{ true }}"><div class="skbook" style="left: {{ sk.bkL }}%; top: {{ sk.bkT }}%; width: {{ sk.bkW }}%; height: {{ sk.bkH }}%;"></div></sc-if>
-                  <div class="skzona" style="left: {{ sk.znL }}%; top: {{ sk.znT }}%; width: {{ sk.znW }}%; height: {{ sk.znH }}%;"></div>
-                </div>
-              </sc-if>
-            </div>
-            <div class="skn">{{ sk.probniNote }}</div>
-          </div>
-
-          <div class="skl">Zadani DPI</div>
-          <div>
-            <div class="skr">
-              <label style="font-size: 13px;">Naslovnica <select class="dobsel" value="{{ sk.dpiN }}" onChange="{{ sk.onDpiN }}"><option>75</option><option>150</option><option>300</option><option>600</option></select></label>
-              <label style="font-size: 13px;">OCR <select class="dobsel" value="{{ sk.dpiO }}" onChange="{{ sk.onDpiO }}"><option>150</option><option>300</option><option>600</option></select></label>
-              <label style="font-size: 13px;">Skenovi 2–5 <select class="dobsel" value="{{ sk.dpiX }}" onChange="{{ sk.onDpiX }}"><option>75</option><option>150</option><option>300</option><option>600</option></select></label>
-            </div>
-            <div class="skn">Viši DPI daje oštriju sliku, ali skener radi sporije. Za OCR je 300 DPI najbolji omjer brzine i točnosti.</div>
-          </div>
-
-          <div class="skl">Rezerva oko knjige</div>
-          <div>
-            <div class="skr"><input class="in" style="width: 70px; height: 34px;" value="{{ sk.rezerva }}" onChange="{{ sk.onRezerva }}" onBlur="{{ sk.onRezervaBlur }}"><span style="font-size: 13px;">cm</span></div>
-            <div class="skn">Kod OCR-a i skenova 2–5, kad je format knjige poznat, skenira se samo format uvećan za ovu rezervu, pa skener prođe kraći put.</div>
-          </div>
-
-          <div class="skl">OCR u sivim tonovima</div>
-          <div>
-            <label class="skr" style="font-size: 13px; cursor: pointer;"><input type="checkbox" checked="{{ sk.sivo }}" onChange="{{ sk.onSivo }}"> Skeniraj stražnju koricu za OCR bez boje</label>
-            <div class="skn">Sken je brži i manji, a za prepoznavanje teksta boja nije potrebna.</div>
-          </div>
+            <div class="{{ sk.mkCls }}"></div>
+            <div class="cstep">Knjiga: {{ sk.kutKnjigeTxt }} kut · rez kreće iz: {{ sk.kutRezaTxt }}</div>
+          </sc-if>
+          <sc-if value="{{ sk.bezProbnog }}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 0 30px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--k24);">Položite knjigu na skener kao inače i pokrenite probni sken. Ovdje ćete vidjeti točno ono što Upisnica prikazuje pri unosu.</div>
+          </sc-if>
+          <sc-if value="{{ sk.skenira }}" hint-placeholder-val="{{ false }}">
+            <div class="sc-warm" style="animation: none; opacity: .5;"></div>
+            <div class="sc-prog"><div style="width: {{ progW }}%;"></div></div>
+            <div class="sc-badge">{{ sk.skeniraTxt }}</div>
+          </sc-if>
+        </div>
+        <div style="height: 40px; display: flex; gap: 8px; align-items: center; justify-content: flex-end;">
+          <button class="btn pri sm" onClick="{{ sk.probni }}">{{ sk.probniTxt }}</button>
         </div>
       </div>
+    </div>
     </sc-if>
 
     <sc-if value="{{ vPopis }}" hint-placeholder-val="{{ false }}">
@@ -851,8 +881,10 @@ var SW = 20.8, SH = 29.7;
 // Sken okrenut za 180° (knjiga normalno okrenuta u kutu sa strelicom skenera): korica je u donjem desnom kutu okvira,
 // pa se rez radi klikom na njezin gornji lijevi kut.
 // Opcije skenera (Lovro 11.12.): po računalu; u skici se pamte u pregledniku, u aplikaciji u podaci/skener.json.
+var PROFIL = ["okret", "zrcalo", "kutReza", "dpiN", "dpiO", "dpiX", "rezerva", "sivo"];
+function skPrazno(){ return { okret: 0, zrcalo: false, kutReza: "auto", dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true }; }
 function skZadano(){
-  var d = { uredjaj: "", okret: 0, dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true, vremena: {} };
+  var d = { uredjaj: "", okret: 0, zrcalo: false, kutReza: "auto", dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true, vremena: {}, profili: {} };
   try { var s = (typeof window !== "undefined" && window.SKENER_POSTAVKE_POCETNE) || JSON.parse(localStorage.getItem("upisnica-skener") || "null"); if (s) Object.keys(d).forEach(function(k){ if (s[k] !== undefined && s[k] !== null) d[k] = s[k]; }); } catch(e){}
   return d;
 }
@@ -867,14 +899,48 @@ function procjenaSkena(vremena, dpi, vis){
   var b = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - b * sx) / n;
   return Math.max(1, c + b * vis);
 }
+// Okret slike (Lovro 11.12.): skener uvijek kreće od svoje strelice (gornji lijevi kut sirove slike);
+// okret (0/90/180/270, u smjeru kazaljke) i zrcaljenje određuju u kojem se kutu okvira vidi knjiga.
+function kutKnjige(okret, zrcalo){
+  var k = { 0: "GL", 90: "GD", 180: "DD", 270: "DL" }[Number(okret) || 0] || "GL";
+  return zrcalo ? k[0] + (k[1] === "L" ? "D" : "L") : k;
+}
+var KUT_IME = { GL: "gornji lijevi", GD: "gornji desni", DL: "donji lijevi", DD: "donji desni" };
+var KUT_SUPR = { GL: "DD", GD: "DL", DL: "GD", DD: "GL" };
+// Sken iz odgovora skenera: sirova veličina (rw × rh cm), prikazana (iw × ih) i položaj u okviru (L, T).
+function skenSlika(r, p, extra){
+  p = p || {}; var ima = !!(r && r.w && r.dpi);
+  var ok = Number(p.okret !== undefined ? p.okret : (r && r.okret)) || 0; var zr = !!(p.zrcalo !== undefined ? p.zrcalo : (r && r.zrcalo));
+  var rw = ima ? r.w / r.dpi * 2.54 : SW, rh = ima ? r.h / r.dpi * 2.54 : SH;
+  var rot = ok === 90 || ok === 270; var dw = rot ? rh : rw, dh = rot ? rw : rh;
+  var kut = kutKnjige(ok, zr);
+  return Object.assign({ raw: true, img: r && r.url, okret: ok, zrcalo: zr, dpi: ima ? r.dpi : 0, rw: rw, rh: rh, iw: dw, ih: dh,
+    L: kut[1] === "D" ? SW - dw : 0, T: kut[0] === "D" ? SH - dh : 0, kut: kut, kr: p.kutReza && p.kutReza !== "auto" ? p.kutReza : "",
+    naslov: "", autor: "", c: 2, bw: SW, bh: SH, sp: 0 }, extra || {});
+}
+// Dio okvira koji pokriva slika skena.
+function slikaOkvir(c){
+  var L = c.L || 0, T = c.T || 0; var x0 = Math.max(0, L), y0 = Math.max(0, T);
+  var x1 = Math.min(SW, L + (c.iw || SW)), y1 = Math.min(SH, T + (c.ih || SH));
+  return { x0: x0, y0: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+}
+// Skraćeni sken (OCR, skenovi 2–5: samo površina formata) odmah se prikazuje povećan preko cijelog okvira (Lovro 11.12.).
 function pogled(c, cr){
   if (cr) return cr;
-  if (!c || !c.img || !c.iw || !c.ih || (c.iw >= SW - 0.3 && c.ih >= SH - 0.3)) return null;
-  var w = Math.min(c.iw, SW), h = Math.min(c.ih, SH);
-  return { x0: c.dd ? SW - w : 0, y0: c.dd ? SH - h : 0, w: w, h: h };
+  if (!c || !c.img || !c.iw || !c.ih) return null;
+  var o = slikaOkvir(c); if (o.w >= SW - 0.3 && o.h >= SH - 0.3) return null;
+  return o;
 }
-function kutK(c){ return c && c.dd ? "gornji lijevi" : "donji desni"; }
-function kutA(c){ return c && c.dd ? {x: SW, y: SH} : {x: 0, y: 0}; }
+function rezPodaci(c){ return { url: c.img, okret: c.okret || 0, zrcalo: !!c.zrcalo, sw: SW, sh: SH, dpi: c.dpi || 0, ax: -(c.L || 0), ay: -(c.T || 0) }; }
+// Stil slike u okviru (postotci okvira): sirova slika zakrenuta oko svog središta tako da zauzme prikazani pravokutnik.
+function slikaStil(c){
+  var rw = c.rw || c.iw || SW, rh = c.rh || c.ih || SH, iw = c.iw || SW, ih = c.ih || SH, L = c.L || 0, T = c.T || 0;
+  return { w: rw / SW * 100, h: rh / SH * 100, l: (L + (iw - rw) / 2) / SW * 100, t: (T + (ih - rh) / 2) / SH * 100,
+    tf: ((c.zrcalo ? "scaleX(-1) " : "") + (c.okret ? "rotate(" + c.okret + "deg)" : "")).trim() || "none" };
+}
+function kutRezaOd(c){ return (c && c.kr) || (c && c.kut) || "GL"; } // početna točka reza: ručno (Opcije skenera) ili kut knjige
+function kutK(c){ return KUT_IME[KUT_SUPR[kutRezaOd(c)]]; }
+function kutA(c){ var k = kutRezaOd(c); return { x: k[1] === "D" ? SW : 0, y: k[0] === "D" ? SH : 0 }; }
 function cm1(v){ return (Math.round(v * 10) / 10).toFixed(1).replace(".", ","); }
 function initials(a){ var p = String(a||"").split(",")[0].trim(); return p ? p.slice(0,2).toUpperCase() : "?"; }
 function curUser(){ return (typeof window !== "undefined" && window.TRENUTNI && window.TRENUTNI.ime) || "Vi"; }
@@ -902,12 +968,11 @@ class Component extends DCLogic {
   addToKalk(entry){ entry = Object.assign({}, entry, { prod: money(entry.prod) }); var id = this.state.curK; this.setState({ kalks: this.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {items: [entry].concat(k.items)}) : k; }) });
     // Radeća aplikacija: izrezana naslovnica čeka uz kalkulaciju i trajno se sprema tek kad se kalkulacija završi (Lovro, 10. 12.).
     var op = this.state.ocrPrije; var c = op ? op.cover : this.state.cover; var crN = op ? op.cr : this.state.cr; // tijekom označavanja OCR-a naslovnica je sklonjena u ocrPrije
-    if (typeof window !== "undefined" && window.NASLOVNICA && c && c.img && crN) window.NASLOVNICA({ kalk: id, sku: entry.sku, url: c.img, okret: c.okret || 0, cr: crN, sw: SW, sh: SH, dpi: c.dpi || 0, ax: c.dd ? c.iw - SW : 0, ay: c.dd ? c.ih - SH : 0 });
+    if (typeof window !== "undefined" && window.NASLOVNICA && c && c.img && crN) window.NASLOVNICA(Object.assign(rezPodaci(c), { kalk: id, sku: entry.sku, cr: crN }));
     // Skenovi 2–5: spremaju se kao šifra-2.jpg … šifra-5.jpg (Lovro 11.12.); sken bez reza sprema se cijeli.
     var ex = this.state.extras || {};
     if (typeof window !== "undefined" && window.NASLOVNICA) [2, 3, 4, 5].forEach(function(n){ var x = ex[n]; if (!x || !x.img) return;
-      var xr = x.cr || { x0: x.dd ? Math.max(0, SW - x.iw) : 0, y0: x.dd ? Math.max(0, SH - x.ih) : 0, w: Math.min(x.iw, SW), h: Math.min(x.ih, SH) };
-      window.NASLOVNICA({ kalk: id, sku: entry.sku, broj: n, url: x.img, okret: x.okret || 0, cr: xr, sw: SW, sh: SH, dpi: x.dpi || 0, ax: x.dd ? x.iw - SW : 0, ay: x.dd ? x.ih - SH : 0 }); });
+      window.NASLOVNICA(Object.assign(rezPodaci(x), { kalk: id, sku: entry.sku, broj: n, cr: x.cr || slikaOkvir(x) })); });
   }
   editSku(sku){
     var r = this.state.db.filter(function(x){ return x.sku === sku; })[0];
@@ -1419,7 +1484,14 @@ class Component extends DCLogic {
   }
   confirmYes(){ this.setState({ confirm: null, from: null }, this.create.bind(this)); }
   setSk(patch){
-    var p = Object.assign({}, this.state.skP, patch); var upd = { skP: p };
+    // Profil po skeneru (Lovro 11.12.): postavke se pamte uz svaki skener; odabirom skenera učitava se njegov profil.
+    var p0 = this.state.skP || skZadano(); var prof = Object.assign({}, p0.profili || {});
+    var uzmi = function(o){ var r = {}; PROFIL.forEach(function(k){ r[k] = o[k]; }); return r; };
+    prof[p0.uredjaj || ""] = uzmi(p0);
+    var p = Object.assign({}, p0);
+    if (patch.uredjaj !== undefined && patch.uredjaj !== p0.uredjaj) { var z = skPrazno(); Object.assign(p, z, prof[patch.uredjaj] || {}); patch = Object.assign({}, patch, { dpiN: p.dpiN, dpiX: p.dpiX }); }
+    Object.assign(p, patch); prof[p.uredjaj || ""] = uzmi(p); p.profili = prof;
+    var upd = { skP: p };
     if (patch.dpiN) upd.dpi = patch.dpiN; if (patch.dpiX) upd.dpiX = patch.dpiX;
     this.setState(upd);
     try { localStorage.setItem("upisnica-skener", JSON.stringify(p)); } catch(e){}
@@ -1438,35 +1510,42 @@ class Component extends DCLogic {
     var self = this; if (this.state.skPr === "radi") return;
     this.setState({ skPr: "radi" });
     if (typeof window !== "undefined" && window.SKENER) {
-      self.skeniraj(75).then(function(r){ self.setState({ skPr: { img: r.url, iw: r.w / r.dpi * 2.54, ih: r.h / r.dpi * 2.54 } }); }, function(err){ self.setState({ skPr: null, status: (err && err.message) || "Probni sken nije uspio.", kind: "warn" }); });
+      self.skeniraj(75).then(function(r){ self.setState({ skPr: { url: r.url, w: r.w, h: r.h, dpi: r.dpi } }); }, function(err){ self.setState({ skPr: null, status: (err && err.message) || "Probni sken nije uspio.", kind: "warn" }); });
       return;
     }
-    setTimeout(function(){ self.setState({ skPr: { img: "", iw: 21.6, ih: 29.7 } }); }, 1600);
+    // Skica: simulirani sirovi sken cijelog stakla (knjiga uz strelicu, u gornjem lijevom kutu sirove slike).
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="216" height="297"><rect width="216" height="297" fill="#cfccc4"/><path d="M4 4h18M4 4v18" stroke="#c0392b" stroke-width="3"/><rect x="0" y="0" width="132" height="206" fill="#2f4a6d"/><text x="66" y="100" fill="#fff" font-family="sans-serif" font-size="15" font-weight="700" text-anchor="middle">KNJIGA</text><text x="66" y="120" fill="#fff" font-family="sans-serif" font-size="9" text-anchor="middle">uspravna = ispravan okret</text></svg>';
+    setTimeout(function(){ self.setState({ skPr: { url: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), w: 216, h: 297, dpi: 25.4 } }); }, 1600);
   }
   skenVals(){
     var self = this; var st = this.state; var p = st.skP || skZadano(); var ur = st.skUr || [];
     var lista = ur.slice(); if (p.uredjaj && !ur.some(function(u){ return u.id === p.uredjaj; })) lista.unshift({ id: p.uredjaj, naziv: "Spremljeni skener (trenutačno nije spojen)" });
     lista.unshift({ id: "", naziv: "Prvi pronađeni skener" });
-    var pr = st.skPr && st.skPr !== "radi" ? st.skPr : null; var ok = Number(p.okret) === 180;
+    var ok = Number(p.okret) || 0; var kK = kutKnjige(ok, p.zrcalo); var kR = p.kutReza && p.kutReza !== "auto" ? p.kutReza : kK;
+    var pr = st.skPr && st.skPr !== "radi" ? st.skPr : null;
+    var naziv = (lista.filter(function(u){ return u.id === (p.uredjaj || ""); })[0] || {}).naziv || "skener";
     var o = {
-      uredjaj: p.uredjaj || "", uredjaji: lista, onUredjaj: function(e){ self.setSk({ uredjaj: e.target.value }); }, osvjezi: function(){ self.osvjeziUredjaje(); },
-      uredjajNote: st.skUrMsg || (ur.length > 1 ? "Spojeno je više skenera: odaberite koji Upisnica koristi." : "Ako je spojen samo jedan skener, ostavite „Prvi pronađeni skener”."),
-      kut0Cls: "skopt" + (!ok ? " on" : ""), kut180Cls: "skopt" + (ok ? " on" : ""),
-      kut0: function(){ self.setSk({ okret: 0 }); }, kut180: function(){ self.setSk({ okret: 180 }); },
+      uredjaj: p.uredjaj || "", uredjaji: lista, onUredjaj: function(e){ self.setSk({ uredjaj: e.target.value }); self.setState({ skPr: null }); }, osvjezi: function(){ self.osvjeziUredjaje(); },
+      uredjajNote: st.skUrMsg || (ur.length > 1 ? "Spojeno je više skenera: odaberite koji Upisnica koristi. Svaki ima svoj profil postavki." : "Svaki skener ima svoj profil postavki; odabirom skenera učitava se njegov profil."),
+      okreti: [0, 90, 180, 270].map(function(d){ return { txt: d + "°", cls: "skopt sm" + (ok === d ? " on" : ""), pick: function(){ self.setSk({ okret: d }); } }; }),
+      zrcalo: !!p.zrcalo, zrcaloCls: "skopt sm" + (p.zrcalo ? " on" : ""), onZrcalo: function(e){ self.setSk({ zrcalo: !!e.target.checked }); },
+      kutKnjigeTxt: KUT_IME[kK], kutRezaTxt: KUT_IME[kR], kutKlikTxt: KUT_IME[KUT_SUPR[kR]],
+      kutReza: p.kutReza || "auto", onKutReza: function(e){ self.setSk({ kutReza: e.target.value }); },
+      kutevi: [{ id: "auto", naziv: "Automatski: kut knjige (" + KUT_IME[kK] + ")" }].concat(["GL", "GD", "DL", "DD"].map(function(k){ return { id: k, naziv: KUT_IME[k].charAt(0).toUpperCase() + KUT_IME[k].slice(1) + " kut" }; })),
       probni: function(){ self.probniSken(); }, probniTxt: st.skPr === "radi" ? "Skeniram…" : "Probni sken (75 DPI)",
-      imaProbni: !!pr, prSim: !!pr && !pr.img, prImg: pr ? pr.img : "", prTf: ok ? "rotate(180deg)" : "none",
-      probniNote: pr ? "Narančasti okvir je dio stakla koji Upisnica prikazuje u okviru Skener. Knjiga mora biti unutar njega, u odabranom kutu; ako nije, promijenite Položaj knjige." : "Položite knjigu na skener kao inače i pokrenite probni sken cijelog stakla.",
+      skenira: st.skPr === "radi", skeniraTxt: st.prog ? self.progVals().txt : "Skeniranje cijelog stakla…",
+      imaProbni: !!pr, bezProbnog: !pr && st.skPr !== "radi",
       dpiN: String(p.dpiN), dpiO: String(p.dpiO), dpiX: String(p.dpiX),
       onDpiN: function(e){ self.setSk({ dpiN: e.target.value }); }, onDpiO: function(e){ self.setSk({ dpiO: e.target.value }); }, onDpiX: function(e){ self.setSk({ dpiX: e.target.value }); },
       rezerva: st.skRez !== undefined ? st.skRez : String(p.rezerva).replace(".", ","), onRezerva: function(e){ self.setState({ skRez: e.target.value }); },
       onRezervaBlur: function(){ var v = parseFloat(String(self.state.skRez !== undefined ? self.state.skRez : p.rezerva).replace(",", ".")); if (!(v >= 0 && v <= 5)) v = 1; self.setState({ skRez: undefined }); self.setSk({ rezerva: String(v) }); },
-      sivo: !!p.sivo, onSivo: function(e){ self.setSk({ sivo: !!e.target.checked }); }
+      sivo: !!p.sivo, sivoCls: "skopt sm" + (p.sivo ? " on" : ""), onSivo: function(e){ self.setSk({ sivo: !!e.target.checked }); },
+      profilTxt: "Profil: " + naziv + ". Promjene se spremaju odmah i vrijede za ovo računalo; mijenjati ih možete kad god zatreba."
     };
     if (pr) {
-      o.prH = Math.round(260 * pr.ih / pr.iw);
-      var zw = Math.min(1, SW / pr.iw) * 100, zh = Math.min(1, SH / pr.ih) * 100;
-      o.znW = zw; o.znH = zh; o.znL = ok ? 100 - zw : 0; o.znT = ok ? 100 - zh : 0;
-      o.bkW = 13.2 / pr.iw * 100; o.bkH = 20.6 / pr.ih * 100; o.bkL = ok ? 100 - o.bkW : 0; o.bkT = ok ? 100 - o.bkH : 0;
+      var c = skenSlika(pr, p); var sl = slikaStil(c);
+      o.prImg = pr.url; o.imgL = sl.l; o.imgT = sl.t; o.imgW = sl.w; o.imgH = sl.h; o.imgTf = sl.tf;
+      o.mkCls = "skkut " + kR;
     }
     return o;
   }
@@ -1571,8 +1650,8 @@ class Component extends DCLogic {
         return false;
       }
       if (k === "Enter" && st.cmode === "xcrop" && !A.cr) {
-        var c2 = A.c; var iw = Math.min(c2.iw || c2.bw, SW), ih = Math.min(c2.ih || c2.bh, SH);
-        this.xSet({ cr: { x0: c2.dd ? SW - iw : 0, y0: c2.dd ? SH - ih : 0, w: iw, h: ih } }); this.setState({ cmode: null, status: "Sken " + n + " bez reza.", kind: "ok" }); return true;
+        var c2 = A.c;
+        this.xSet({ cr: c2.img ? slikaOkvir(c2) : { x0: 0, y0: 0, w: Math.min(c2.bw, SW), h: Math.min(c2.bh, SH) } }); this.setState({ cmode: null, status: "Sken " + n + " bez reza.", kind: "ok" }); return true;
       }
       return false;
     }
@@ -1673,7 +1752,7 @@ class Component extends DCLogic {
     o.tf = v ? ("translate(" + (ox / SW * 100) + "%, " + (oy / SH * 100) + "%) scale(" + s + ") translate(" + (-v.x0 / SW * 100) + "%, " + (-v.y0 / SH * 100) + "%)") : "none";
     o.clip = v ? ("inset(" + (v.y0 / SH * 100) + "% " + ((SW - v.x0 - v.w) / SW * 100) + "% " + ((SH - v.y0 - v.h) / SH * 100) + "% " + (v.x0 / SW * 100) + "%)") : "none";
     o.bookCls = "rbook th c" + (c.c || 0); o.bw = c.bw / SW * 100; o.bh = c.bh / SH * 100; o.sp = c.sp / c.bw * 100;
-    o.img = c.img || ""; o.noImg = !c.img; o.imgTf = c.okret ? "rotate(" + c.okret + "deg)" : "none"; o.imgW = (c.iw || SW) / SW * 100; o.imgH = (c.ih || SH) / SH * 100; o.imgL = c.dd ? (SW - c.iw) / SW * 100 : 0; o.imgT = c.dd ? (SH - c.ih) / SH * 100 : 0;
+    o.img = c.img || ""; o.noImg = !c.img; var sl = slikaStil(c); o.imgTf = sl.tf; o.imgW = sl.w; o.imgH = sl.h; o.imgL = sl.l; o.imgT = sl.t;
     o.back = !!c.back; o.front = !c.back; o.backTxt = OCRTXT;
     o.spTxt = (c.naslov || "").toUpperCase(); o.naslov = (c.naslov || "").toUpperCase(); o.autor = String(c.autor || "").toUpperCase();
     var m = st.mouse; o.showBox = false; o.showLine = false; o.showSet = false;
@@ -1724,8 +1803,7 @@ class Component extends DCLogic {
       this.setState({ scan: "warm", extras: x0, crop: false, cmode: null, cstart: null, status: "Skeniranje (sken " + n + ") na " + dx + " DPI" + (pov ? " (" + cm1(pov.sirina) + " × " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
       if (typeof window !== "undefined" && window.SKENER) {
         self.skeniraj(dx, pov).then(function(r){
-          var okret = (r && r.okret) || 0; var ima = !!(r && r.w && r.dpi);
-          gotov({ raw: true, img: r.url, okret: okret, dd: okret === 180 && ima, dpi: ima ? r.dpi : 0, iw: ima ? r.w / r.dpi * 2.54 : SW, ih: ima ? r.h / r.dpi * 2.54 : SH, naslov: "", autor: "", c: 2, bw: SW, bh: SH, sp: 0, cr: null });
+          gotov(skenSlika(r, self.state.skP, { cr: null }));
         }, function(err){ self.setState({ scan: null, status: (err && err.prekinuto) ? "Skeniranje prekinuto." : ((err && err.message) || "Skeniranje nije uspjelo."), kind: (err && err.prekinuto) ? "info" : "warn" }); });
         return;
       }
@@ -1740,9 +1818,9 @@ class Component extends DCLogic {
     if (typeof window !== "undefined" && window.SKENER) {
       this.setState({ scan: "warm", cover: null, ocrPrije: null, crop: false, cr: null, spine: null, cstart: null, cmode: null, status: "Skeniranje na " + st.dpi + " DPI…", kind: "info" });
       self.skeniraj(st.dpi).then(function(r){
-        var url = typeof r === "string" ? r : r.url; var okret = (r && r.okret) || 0;
-        var iw = (r && r.w && r.dpi) ? r.w / r.dpi * 2.54 : SW, ih = (r && r.h && r.dpi) ? r.h / r.dpi * 2.54 : SH; // veličina skena u cm
-        var dd = okret === 180 && !!(r && r.w && r.dpi); self.setState({ scan: null, cover: { raw: true, img: url, okret: okret, dd: dd, dpi: (r && r.w && r.dpi) ? r.dpi : 0, iw: iw, ih: ih, naslov: f.naslov || "", autor: f.autor || "", c: 2, src: "skenirana na " + st.dpi + " DPI", bw: SW, bh: SH, sp: 0 }, cmode: "crop", status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite " + (dd ? "gornji lijevi" : "donji desni") + " kut korice.", kind: "ok" });
+        if (typeof r === "string") r = { url: r };
+        var cov = skenSlika(r, self.state.skP, { naslov: f.naslov || "", autor: f.autor || "", src: "skenirana na " + st.dpi + " DPI" });
+        self.setState({ scan: null, cover: cov, cmode: "crop", status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite " + kutK(cov) + " kut korice.", kind: "ok" });
       }, function(err){
         self.setState({ scan: null, status: (err && err.message) || "Skeniranje nije uspjelo.", kind: "warn" });
       });
@@ -1793,8 +1871,7 @@ class Component extends DCLogic {
     this.setState({ scan: "warm", ocr: true, ocrPrije: prije, cover: null, cr: null, spine: null, cstart: null, cmode: null, slot: 1, mouse: null, status: nas, kind: "info" });
     if (typeof window !== "undefined" && window.OCR && window.SKENER) {
       self.skeniraj(Number((st.skP || {}).dpiO) || 300, Object.assign({ sivo: !!(st.skP || {}).sivo }, pov || {})).then(function(r){
-        var okret = (r && r.okret) || 0; var ima = !!(r && r.w && r.dpi);
-        pokaziSken({ raw: true, ocr: true, img: r.url, okret: okret, dd: okret === 180 && ima, dpi: ima ? r.dpi : 0, iw: ima ? r.w / r.dpi * 2.54 : SW, ih: ima ? r.h / r.dpi * 2.54 : SH, naslov: "", autor: "", c: 2, bw: SW, bh: SH, sp: 0 });
+        pokaziSken(skenSlika(r, self.state.skP, { ocr: true }));
       }, greska);
       return;
     }
@@ -1817,7 +1894,7 @@ class Component extends DCLogic {
     var self = this; var c = this.state.cover; if (!c || !c.ocr) return;
     this.setState({ scan: "read", ocr: true, cstart: null, status: "Prepoznavanje označenog teksta…", kind: "info" });
     var prepoznaj = (typeof window !== "undefined" && window.OCR) ? window.OCR : function(){ return new Promise(function(ok){ setTimeout(function(){ ok({ tekst: OCRTXT }); }, 1100); }); }; // skica: simulirano prepoznavanje
-    prepoznaj({ url: c.img, okret: c.okret || 0, cr: rect, sw: SW, sh: SH, dpi: c.dpi || 0, ax: c.dd ? c.iw - SW : 0, ay: c.dd ? c.ih - SH : 0 }).then(function(r){
+    prepoznaj(Object.assign(rezPodaci(c), { cr: rect })).then(function(r){
       var g = self.state.f; var t = (r && r.tekst) || "";
       if (!t) { self.setState({ scan: null, ocr: false, status: "U označenom dijelu nije prepoznat tekst. Označite ga ponovo ili Esc za odustajanje.", kind: "warn" }); return; }
       var keep = g.opis ? g.opis + "\n\n" : "";
