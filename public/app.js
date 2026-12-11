@@ -163,6 +163,9 @@ async function pokreni() {
     e => { if (/prekinuto/i.test(e.message)) e.prekinuto = true; throw e; });
   window.SKENER_PREKID = () => zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); // Esc tijekom skeniranja
   const podaci = await zahtjev("/api/podaci");
+  window.SKENER_POSTAVKE_POCETNE = podaci.skener; // Opcije skenera za ovo računalo (podaci/skener.json)
+  window.SKENER_SPREMI = p => zahtjev("/api/skener-postavke", p);
+  window.SKENER_UREDJAJI = () => zahtjev("/api/skener-uredjaji").then(d => d.uredjaji || []);
   pokreniUpisnicu(stanje.prijavljen, podaci);
 }
 

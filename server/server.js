@@ -51,6 +51,35 @@ function odbaciNaslovnice(id) { fs.rmSync(path.join(CEKANJE, String(Number(id)))
 // pa se sken po potrebi okreće: "okret": 0 (zadano) ili 180 (npr. Canon CanoScan LiDE 400).
 const POSTAVKE_SKENERA = path.join(__dirname, "..", "podaci", "skener.json");
 if (!fs.existsSync(POSTAVKE_SKENERA)) fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify({ okret: 0 }, null, 2) + "\n");
+// Opcije skenera (Lovro 11.12.): djelatnik ih mijenja u Upisnici (lijevi stupac → Opcije skenera).
+const SKENER_ZADANO = { uredjaj: "", okret: 0, dpiN: "75", dpiO: "300", dpiX: "150", rezerva: "1", sivo: true };
+function postavkeSkenera() {
+  let s = {}; try { s = JSON.parse(fs.readFileSync(POSTAVKE_SKENERA, "utf8")) || {}; } catch (e) { }
+  return Object.assign({}, SKENER_ZADANO, s);
+}
+function spremiPostavkeSkenera(b) {
+  const p = postavkeSkenera(), dpi = v => ["75", "150", "300", "600"].includes(String(v)) ? String(v) : null;
+  if (typeof b.uredjaj === "string" && b.uredjaj.length < 300) p.uredjaj = b.uredjaj;
+  if ([0, 180].includes(Number(b.okret))) p.okret = Number(b.okret);
+  ["dpiN", "dpiO", "dpiX"].forEach(k => { if (dpi(b[k])) p[k] = dpi(b[k]); });
+  const r = parseFloat(String(b.rezerva).replace(",", ".")); if (r >= 0 && r <= 5) p.rezerva = String(r);
+  if (typeof b.sivo === "boolean") p.sivo = b.sivo;
+  fs.writeFileSync(POSTAVKE_SKENERA, JSON.stringify(p, null, 2) + "\n");
+  return p;
+}
+function popisSkenera() {
+  return new Promise((ok, ne) => {
+    if (process.platform !== "win32") return ok([]);
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Popis"], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", err = "";
+    ps.stdout.on("data", d => { out += d.toString("utf8"); }); ps.stderr.on("data", d => { err += d.toString("utf8"); });
+    const rok = setTimeout(() => ps.kill(), 30000);
+    ps.on("close", code => { clearTimeout(rok);
+      if (code !== 0) return ne(new Error((err.trim().split(/\r?\n/).pop()) || "Popis skenera nije dostupan."));
+      ok(out.split(/\r?\n/).filter(r => r.startsWith("UREDJAJ:")).map(r => { const [id, naziv] = r.slice(8).split("|"); return { id: id.trim(), naziv: (naziv || id).trim() }; }));
+    });
+  });
+}
 function okretSkena() {
   try { const o = Number(JSON.parse(fs.readFileSync(POSTAVKE_SKENERA, "utf8")).okret) || 0; return [0, 90, 180, 270].includes(o) ? o : 0; }
   catch (e) { return 0; }
@@ -60,7 +89,7 @@ function okretSkena() {
 let skeniranjeUTijeku = false, trenutniSken = null;
 // Esc tijekom skeniranja: prekida skeniranje bez slike (WIA ne predaje djelomičnu sliku).
 function prekiniSken() { if (trenutniSken) { trenutniSken.prekinut = true; trenutniSken.kill(); return true; } return false; }
-function skeniraj(dpi, sirina, visina) {
+function skeniraj(dpi, sirina, visina, sivo) {
   return new Promise((ok, ne) => {
     if (process.platform !== "win32") return ne(new Error("Skener radi samo kad aplikacija radi na Windowsima, na računalu na koje je skener spojen."));
     if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
@@ -70,7 +99,7 @@ function skeniraj(dpi, sirina, visina) {
     // stdin mora biti zatvoren: PowerShell pokrenut s preusmjerenim ulazom inače čeka unos i nikad ne završi.
     const pocetak = Date.now();
     console.log("Skeniranje na " + dpi + " DPI" + (visina ? " (površina " + sirina + " × " + visina + " cm)" : " (cijelo staklo)") + "…");
-    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz, "-Okret", String(okretSkena()), "-Sirina", String(sirina || 0), "-Visina", String(visina || 0)],
+    const ps = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "skener.ps1"), "-Dpi", String(dpi), "-Izlaz", izlaz, "-Okret", String(okretSkena()), "-Sirina", String(sirina || 0), "-Visina", String(visina || 0)].concat(postavkeSkenera().uredjaj ? ["-Uredjaj", postavkeSkenera().uredjaj] : [], sivo ? ["-Sivo"] : []),
       { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     trenutniSken = ps;
     let izlazTekst = "", greskaTekst = "", gotovo = false;
@@ -220,7 +249,7 @@ async function api(req, res, put) {
 
   if (req.method === "GET" && put === "/api/podaci") {
     const postavke = {}; POSTAVKE.forEach(k => { postavke[k] = baza.postavka(k, k.endsWith("Novi") ? [] : {}); });
-    return posalji(res, 200, { artikli: baza.sviArtikli(), kalkulacije: baza.sveKalkulacije(), postavke, brojevi: baza.sljedeciBrojevi() });
+    return posalji(res, 200, { artikli: baza.sviArtikli(), kalkulacije: baza.sveKalkulacije(), postavke, brojevi: baza.sljedeciBrojevi(), skener: postavkeSkenera() });
   }
   if (req.method === "POST" && put === "/api/pocetni-podaci") {
     if (baza.brojArtikala() > 0) return posalji(res, 409, { greska: "Baza već ima artikle." });
@@ -276,8 +305,15 @@ async function api(req, res, put) {
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
     const cm = v => { const n = Number(v); return n > 0 && n < 60 ? Math.round(n * 10) / 10 : 0; };
-    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina)), { okret: okretSkena() })); }
+    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena() })); }
     catch (e) { return posalji(res, e.prekinuto ? 409 : 500, { greska: e.message, prekinuto: !!e.prekinuto }); }
+  }
+  if (req.method === "GET" && put === "/api/skener-uredjaji") {
+    try { return posalji(res, 200, { uredjaji: await popisSkenera() }); }
+    catch (e) { return posalji(res, 500, { greska: e.message }); }
+  }
+  if (req.method === "POST" && put === "/api/skener-postavke") {
+    return posalji(res, 200, { postavke: spremiPostavkeSkenera(await citajJson(req)) });
   }
   if (req.method === "POST" && put === "/api/skeniraj-prekid") {
     return posalji(res, 200, { prekinuto: prekiniSken() });

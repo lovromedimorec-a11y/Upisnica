@@ -4,8 +4,11 @@
 #
 # Poziva ga server/server.js:  powershell -File skener.ps1 -Dpi 75 -Izlaz C:\...\sken   (nastavak dodaje skripta)
 param(
-  [Parameter(Mandatory = $true)][int]$Dpi,
-  [Parameter(Mandatory = $true)][string]$Izlaz,
+  [int]$Dpi = 75,
+  [string]$Izlaz = "",
+  [switch]$Popis,        # samo ispiše spojene skenere (UREDJAJ:id|naziv)
+  [string]$Uredjaj = "", # DeviceID odabranog skenera; prazno = prvi pronađeni
+  [switch]$Sivo,         # sivi tonovi (OCR): brže i manja datoteka
   [int]$Okret = 0,  # 180: sken se u pregledniku okreće, a skenira se suprotni kut stakla
   [double]$Sirina = 0,  # cm; 0 = cijelo staklo. Skener kreće od kuta u kojem leži knjiga,
   [double]$Visina = 0   # pa manja površina znači kraći prolaz (OCR i skenovi 2–5 kad je format poznat).
@@ -27,8 +30,13 @@ function Postavi($objekt, [int]$id, $vrijednost) {
 $faza = "pokretanje"
 try {
   $dm = New-Object -ComObject WIA.DeviceManager
+  if ($Popis) {
+    foreach ($d in $dm.DeviceInfos) { if ($d.Type -eq 1) { $ime = ""; try { $ime = [string]$d.Properties.Item("Name").Value } catch { }; Write-Output ("UREDJAJ:" + $d.DeviceID + "|" + $ime) } }
+    Write-Output "OK"; exit 0
+  }
   $info = $null
-  foreach ($d in $dm.DeviceInfos) { if ($d.Type -eq 1) { $info = $d; break } }   # 1 = skener
+  foreach ($d in $dm.DeviceInfos) { if ($d.Type -eq 1 -and ($Uredjaj -eq "" -or $d.DeviceID -eq $Uredjaj)) { $info = $d; break } }   # 1 = skener
+  if ($info -eq $null -and $Uredjaj -ne "") { foreach ($d in $dm.DeviceInfos) { if ($d.Type -eq 1) { $info = $d; break } } }   # odabrani nije spojen: prvi pronađeni
   if ($info -eq $null) { Write-Error "SKENER_NIJE_SPOJEN" }
 
   $faza = "spajanje"
@@ -36,7 +44,7 @@ try {
   $stavka = $uredjaj.Items.Item(1)
 
   $faza = "postavke"
-  Postavi $stavka 6146 1                     # boja
+  if ($Sivo) { Postavi $stavka 6146 2 } else { Postavi $stavka 6146 1 }   # 1 = boja, 2 = sivi tonovi
   Postavi $stavka 6147 $Dpi                  # vodoravna razlučivost
   Postavi $stavka 6148 $Dpi                  # okomita razlučivost
   # Skenira se cijelo staklo. Aplikacija iz skena sama uzima dio 20,8 × 29,7 cm od kuta u kojem
