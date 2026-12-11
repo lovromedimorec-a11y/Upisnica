@@ -40,8 +40,8 @@ try {
   if ($info -eq $null) { Write-Error "SKENER_NIJE_SPOJEN" }
 
   $faza = "spajanje"
-  $uredjaj = $info.Connect()
-  $stavka = $uredjaj.Items.Item(1)
+  $veza = $info.Connect()   # (PowerShell ne razlikuje velika i mala slova: $uredjaj bi bio isti kao parametar $Uredjaj)
+  $stavka = $veza.Items.Item(1)
 
   $faza = "postavke"
   if ($Sivo) { Postavi $stavka 6146 2 } else { Postavi $stavka 6146 1 }   # 1 = boja, 2 = sivi tonovi
