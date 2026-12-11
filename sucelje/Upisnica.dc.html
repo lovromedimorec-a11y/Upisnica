@@ -178,7 +178,7 @@ body:has(.root.lt){background:#f5f3ee}
 .lrow:first-of-type{background:var(--k5)}
 .dobsel{height:30px;padding:0 8px;border-radius:6px;border:1.5px solid var(--k12);background:var(--k0);color:var(--k22);font:600 13px/1 Inter,sans-serif}
 .dobsel:disabled{opacity:.75;border-style:dashed;cursor:not-allowed}
-.slot.ocr{width:auto;padding:0 6px;font-size:10px;letter-spacing:.04em}
+.slot.ocr,.slot.ocr.on{width:auto;padding:0 6px;font-size:10px;letter-spacing:.04em;color:var(--k22)}
 .skkut{position:absolute;width:26px;height:26px;box-sizing:border-box;pointer-events:none;border:0 solid #f08a3c}
 .skkut.GL{left:0;top:0;border-left-width:5px;border-top-width:5px}
 .skkut.GD{right:0;top:0;border-right-width:5px;border-top-width:5px}
@@ -496,12 +496,10 @@ body:has(.root.lt){background:#f5f3ee}
             <div style="text-align: center; color: var(--k25); font-size: 14px; line-height: 1.6; padding: 16px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 10px;"><rect x="3" y="12" width="18" height="7" rx="1.5"></rect><path d="M5 12 17 5"></path><path d="M7 16h6"></path></svg>Položite knjigu na skener<br>i <b style="color: var(--k17);">kliknite ovdje</b> (ili <kbd>F2</kbd>)</div>
           </sc-if>
           <sc-if value="{{ scProg }}" hint-placeholder-val="{{ false }}">
-            <div class="sc-warm" style="animation: none; opacity: .5;"></div>
             <div class="sc-prog"><div style="width: {{ progW }}%;"></div></div>
             <div class="sc-badge">{{ progTxt }} · Esc: prekid</div>
           </sc-if>
           <sc-if value="{{ scWarm }}" hint-placeholder-val="{{ false }}">
-            <div class="sc-warm"></div>
             <div class="sc-badge">{{ scWarmText }}</div>
           </sc-if>
           <sc-if value="{{ scSweep }}" hint-placeholder-val="{{ false }}">
@@ -698,7 +696,6 @@ body:has(.root.lt){background:#f5f3ee}
             <div style="padding: 0 30px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--k24);">Položite knjigu na skener kao inače i pokrenite probni sken. Ovdje ćete vidjeti točno ono što Upisnica prikazuje pri unosu.</div>
           </sc-if>
           <sc-if value="{{ sk.skenira }}" hint-placeholder-val="{{ false }}">
-            <div class="sc-warm" style="animation: none; opacity: .5;"></div>
             <div class="sc-prog"><div style="width: {{ progW }}%;"></div></div>
             <div class="sc-badge">{{ sk.skeniraTxt }}</div>
           </sc-if>
@@ -1939,13 +1936,21 @@ class Component extends DCLogic {
     if (!st.cstart) { this.setState({ cmode: "ocr", cstart: p, status: "Kliknite suprotni kut polja. Esc poništava prvi kut.", kind: "info" }); return; }
     var q = st.cstart; var r0 = { x0: Math.min(q.x, p.x), y0: Math.min(q.y, p.y), w: Math.abs(p.x - q.x), h: Math.abs(p.y - q.y) };
     if (r0.w < 1 || r0.h < 0.5) { this.setState({ status: "Označeno polje je premaleno. Kliknite jedan kut teksta, zatim suprotni.", kind: "warn", cstart: null }); return; }
-    this.ocrPodrucje(r0);
+    this.ocrPodrucje(r0, q);
   }
   ocrTipka(k){
-    // Esc uvijek vraća jedan korak (Lovro 11.12.): prvi kut polja → rez (prvotni sken) → zatvori OCR.
+    // Esc uvijek vraća jedan korak (Lovro 11.12.): prvi kut → zadnje polje (i tekst iz Opisa) → … → rez (prvotni sken) → zatvori OCR.
     var st = this.state; var o = st.ocrSken; if (!o) return false;
     if (k === "Escape") {
-      if (st.cstart) this.setState({ cstart: null, status: "Prvi kut poništen.", kind: "info" });
+      var pp = o.polja || [];
+      if (st.cstart) this.setState({ cstart: null, status: "Prvi kut polja " + (pp.length + 1) + " poništen. Kliknite jedan kut teksta" + (pp.length ? " (Esc: vrati polje " + pp.length + ")." : "."), kind: "info" });
+      else if (pp.length) {
+        // Uklanja zadnje polje i njegov tekst iz Opisa; vraća se na korak „drugi kut” tog polja.
+        var zad = pp[pp.length - 1]; var g = st.f; var op = g.opis || ""; var f2 = g; var makn = false;
+        if (zad.dodano && op.slice(-zad.dodano.length) === zad.dodano) { f2 = Object.assign({}, g, { opis: op.slice(0, op.length - zad.dodano.length) }); makn = true; }
+        this.oSet({ polja: pp.slice(0, -1) });
+        this.setState({ f: f2, cmode: "ocr", cstart: zad.q || null, status: "Polje " + pp.length + " vraćeno" + (makn ? " i njegov tekst uklonjen iz Opisa" : " (tekst u Opisu je u međuvremenu mijenjan, pa nije uklonjen)") + ". " + (zad.q ? "Kliknite suprotni kut polja " + pp.length + " · Esc: poništi prvi kut." : "Označite polje " + pp.length + " ponovo."), kind: makn ? "info" : "warn" });
+      }
       else if (o.cr) { this.oSet({ cr: null }); this.setState({ cmode: "ocrcrop", mouse: null, status: "Vraćen prvotni sken. Kliknite " + kutK(o) + " kut korice.", kind: "info" }); }
       else this.ocrZatvori("OCR zatvoren.");
       return true;
@@ -1956,7 +1961,7 @@ class Component extends DCLogic {
     }
     return false;
   }
-  ocrPodrucje(rect){
+  ocrPodrucje(rect, q){
     // Označeno polje ide u Windows OCR; tekst se nastavlja u Opisu, a polje ostaje označeno (broj) za sljedeće.
     var self = this; var c = this.state.ocrSken; if (!c) return;
     this.setState({ scan: "read", ocr: true, cstart: null, status: "Prepoznavanje označenog teksta…", kind: "info" });
@@ -1965,7 +1970,9 @@ class Component extends DCLogic {
       var g = self.state.f; var t = (r && r.tekst) || "";
       if (!t) { self.setState({ scan: null, ocr: false, status: "U označenom polju nije prepoznat tekst. Označite ga ponovo ili Esc.", kind: "warn" }); return; }
       var keep = g.opis ? g.opis + "\n\n" : "";
-      var f = Object.assign({}, g, { opis: keep + t }); var src = Object.assign({}, self.state.src, { opis: "auto" });
+      var f = Object.assign({}, g, { opis: keep + t });
+      rect = Object.assign({}, rect, { q: q || null, dodano: (g.opis ? "\n\n" : "") + t }); // za Esc: vraćanje polja i uklanjanje teksta
+      var src = Object.assign({}, self.state.src, { opis: "auto" });
       var o = self.state.ocrSken; var polja = ((o && o.polja) || []).concat([rect]);
       self.oSet({ polja: polja });
       self.setState({ scan: null, ocr: false, cmode: "ocr", f: f, src: src, status: "Polje " + polja.length + " upisano u Opis. Označite sljedeće polje ili prijeđite na drugi sken." + (r.bezHrvatskog ? " Hrvatski OCR nije instaliran u Windowsima, pa č, ć, ž, š i đ mogu biti krivo prepoznati." : ""), kind: r.bezHrvatskog ? "warn" : "ok" });
