@@ -110,7 +110,7 @@ async function izrezi({ url, okret, cr, sw, sh, dpi, ax = 0, ay = 0 }) {
 
 async function posaljiNaslovnicu(n) {
   const jpeg = (await izrezi(n)).toDataURL("image/jpeg", 0.9);
-  await zahtjev("/api/naslovnica", { kalk: n.kalk, sku: n.sku, jpeg, sken: n.url });
+  await zahtjev("/api/naslovnica", { kalk: n.kalk, sku: n.sku, broj: n.broj || 1, jpeg, sken: n.url });
 }
 
 // OCR označenog dijela skena stražnje korice: rez ide poslužitelju (Windows OCR), sam sken se briše.

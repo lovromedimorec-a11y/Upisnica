@@ -38,11 +38,12 @@ function zavrsiNaslovnice(k) {
   const sifre = new Set((k.items || []).map(a => String(a.sku)));
   let n = 0;
   for (const f of fs.readdirSync(mapa)) {
-    const sku = f.replace(/\.jpg$/, "");
-    if (sifre.has(sku) && SIFRA.test(sku)) { fs.copyFileSync(path.join(mapa, f), path.join(NASLOVNICE, sku + ".jpg")); n++; }
+    const cijelo = f.replace(/\.jpg$/, ""), m = /^(.+)(-[2-5])\.jpg$/.exec(f);
+    const [sku, nastavak] = sifre.has(cijelo) ? [cijelo, ""] : m ? [m[1], m[2]] : [cijelo, ""];
+    if (sifre.has(sku) && SIFRA.test(sku)) { fs.copyFileSync(path.join(mapa, f), path.join(NASLOVNICE, sku + nastavak + ".jpg")); n++; }
   }
   fs.rmSync(mapa, { recursive: true, force: true });
-  console.log("Kalkulacija " + k.id + " završena: spremljeno naslovnica " + n + ".");
+  console.log("Kalkulacija " + k.id + " završena: spremljeno slika " + n + ".");
 }
 function odbaciNaslovnice(id) { fs.rmSync(path.join(CEKANJE, String(Number(id))), { recursive: true, force: true }); }
 
@@ -258,7 +259,9 @@ async function api(req, res, put) {
     if (!m) return posalji(res, 400, { greska: "Naslovnica mora biti JPEG." });
     const mapa = path.join(CEKANJE, String(kalk));
     fs.mkdirSync(mapa, { recursive: true });
-    fs.writeFileSync(path.join(mapa, sku + ".jpg"), Buffer.from(m[1], "base64"));
+    const broj = Number(b.broj) || 1; // 1 = naslovnica (šifra.jpg), 2–5 = dodatni skenovi (šifra-2.jpg …)
+    if (![1, 2, 3, 4, 5].includes(broj)) return posalji(res, 400, { greska: "Neispravan broj skena." });
+    fs.writeFileSync(path.join(mapa, sku + (broj > 1 ? "-" + broj : "") + ".jpg"), Buffer.from(m[1], "base64"));
     const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
     if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {});
     return posalji(res, 200, { ok: true });
