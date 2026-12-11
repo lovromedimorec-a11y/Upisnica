@@ -495,21 +495,7 @@ body:has(.root.lt){background:#f5f3ee}
           <sc-if value="{{ noCover }}" hint-placeholder-val="{{ true }}">
             <div style="text-align: center; color: var(--k25); font-size: 14px; line-height: 1.6; padding: 16px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 10px;"><rect x="3" y="12" width="18" height="7" rx="1.5"></rect><path d="M5 12 17 5"></path><path d="M7 16h6"></path></svg>Položite knjigu na skener<br>i <b style="color: var(--k17);">kliknite ovdje</b> (ili <kbd>F2</kbd>)</div>
           </sc-if>
-          <sc-if value="{{ scProg }}" hint-placeholder-val="{{ false }}">
-            <div class="sc-prog"><div style="width: {{ progW }}%;"></div></div>
-            <div class="sc-badge">{{ progTxt }} · Esc: prekid</div>
-          </sc-if>
-          <sc-if value="{{ scWarm }}" hint-placeholder-val="{{ false }}">
-            <div class="sc-badge">{{ scWarmText }}</div>
-          </sc-if>
-          <sc-if value="{{ scSweep }}" hint-placeholder-val="{{ false }}">
-            <div class="{{ scCoverCls }}"></div>
-            <div class="{{ scBarCls }}"></div>
-            <div class="sc-badge">{{ scSweepText }}</div>
-          </sc-if>
-          <sc-if value="{{ scRead }}" hint-placeholder-val="{{ false }}">
-            <div class="sc-badge">Prepoznavanje teksta (OCR)…</div>
-          </sc-if>
+          <!-- Tijekom skeniranja i prepoznavanja okvir ostaje prazan (Lovro 11.12.: bez „loading” prikaza); stanje piše u traci poruka. -->
         </div>
         <div style="height: 40px; display: flex; gap: 4px; align-items: center;">
           <select class="in" aria-label="Rezolucija skeniranja (DPI)" title="{{ dpiTitle }}" tabIndex="-1" value="{{ dpi }}" onChange="{{ onDpi }}" style="flex: 0 0 58px; width: 58px; padding: 0 2px;">
