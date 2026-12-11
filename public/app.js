@@ -162,6 +162,7 @@ async function pokreni() {
   // Pravi skener preko poslužitelja (Windows WIA). p = { sirina, visina } u cm: skenira se samo ta površina od kuta knjige.
   window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, zrcalo: !!d.zrcalo, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena }),
     e => { if (/prekinuto/i.test(e.message)) e.prekinuto = true; throw e; });
+  window.OBRISI_SKEN = url => zahtjev("/api/sken-obrisi", { sken: url }).catch(() => {}); // OCR tab zatvoren: privremeni sken se briše
   window.SKENER_PREKID = () => zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); // Esc tijekom skeniranja
   const podaci = await zahtjev("/api/podaci");
   window.SKENER_POSTAVKE_POCETNE = podaci.skener; // Opcije skenera za ovo računalo (podaci/skener.json)

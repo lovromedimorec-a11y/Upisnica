@@ -299,10 +299,15 @@ async function api(req, res, put) {
   }
   if (req.method === "POST" && put === "/api/ocr") {
     const b = await citajJson(req);
-    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
-    if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {}); // sken stražnje korice se ne čuva
+    // Sken stražnje korice ostaje dok je OCR tab otvoren (više polja); briše se kad se tab zatvori (/api/sken-obrisi).
     try { return posalji(res, 200, await prepoznaj(b.slika)); }
     catch (e) { return posalji(res, 500, { greska: e.message }); }
+  }
+  if (req.method === "POST" && put === "/api/sken-obrisi") {
+    const b = await citajJson(req);
+    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
+    if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {});
+    return posalji(res, 200, { ok: true });
   }
   if (req.method === "POST" && put === "/api/naslovnica") {
     const b = await citajJson(req);
