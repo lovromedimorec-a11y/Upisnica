@@ -161,8 +161,10 @@ body:has(.root.lt){background:#f5f3ee}
 .root *{scrollbar-width:thin;scrollbar-color:var(--k13) transparent}
 .root *:hover{scrollbar-color:var(--k14) transparent}
 .panel{box-sizing:border-box;padding:16px 18px;border-radius:12px;background:var(--k4);border:1px solid var(--k9)}
-.krow{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px;gap:12px;align-items:center;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--k9);background:transparent;color:var(--k22);font:500 14px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
+.krow{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px 28px;gap:12px;align-items:center;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--k9);background:transparent;color:var(--k22);font:500 14px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
 .krow:hover{background:var(--k5)}
+.kx{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;color:var(--k44);font:700 18px/1 Inter,sans-serif;cursor:pointer}
+.kx:hover{background:var(--k41)}
 .ixrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 330px;gap:12px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--k9);min-height:36px;box-sizing:border-box}
 .ixrow.hd{min-height:0;padding:0 12px 8px;color:var(--k26);font:700 11px/1 Inter,sans-serif;letter-spacing:.06em;border-bottom:0}
 .ixrow.src{background:var(--k11)}
@@ -170,7 +172,7 @@ body:has(.root.lt){background:#f5f3ee}
 .ixrow .btn{height:30px;padding:0 10px;font-size:12px}
 .ixtab{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--k12);background:var(--k2);color:var(--k24);font:600 13px/1 Inter,sans-serif;cursor:pointer}
 .ixtab.on{background:var(--k11);color:var(--k17);border-color:var(--k18)}
-.khead{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px;gap:12px;padding:0 12px 8px;color:var(--k26);font:700 11px/1 Inter,sans-serif;letter-spacing:.06em}
+.khead{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px 28px;gap:12px;padding:0 12px 8px;color:var(--k26);font:700 11px/1 Inter,sans-serif;letter-spacing:.06em}
 .chip{display:inline-flex;justify-content:center;padding:4px 10px;border-radius:999px;font:700 12px/1.2 Inter,sans-serif}
 .chip.otv{background:var(--k33);color:var(--k32)}
 .chip.zav{background:var(--k9);color:var(--k23)}
@@ -782,7 +784,7 @@ body:has(.root.lt){background:#f5f3ee}
           <span style="flex: 1 1 auto;"></span>
           <button class="btn pri" onClick="{{ createKalk }}">+ Nova kalkulacija</button>
         </div>
-        <div class="khead"><span>BROJ</span><span>DATUM</span><span>NAZIV · DOBAVLJAČ</span><span>DJELATNIK</span><span>ARTIKALA</span><span>IZNOS</span><span>STATUS</span></div>
+        <div class="khead"><span>BROJ</span><span>DATUM</span><span>NAZIV · DOBAVLJAČ</span><span>DJELATNIK</span><span>ARTIKALA</span><span>IZNOS</span><span>STATUS</span><span></span></div>
         <sc-for list="{{ kalkRows }}" as="k" hint-placeholder-count="3">
           <button class="krow" onClick="{{ k.open }}">
             <span style="font-weight: 700;">{{ k.id }}</span>
@@ -792,6 +794,7 @@ body:has(.root.lt){background:#f5f3ee}
             <span>{{ k.n }}</span>
             <span style="font-variant-numeric: tabular-nums;">{{ k.iznos }} €</span>
             <span><span class="{{ k.chipCls }}">{{ k.status }}</span></span>
+            <span><sc-if value="{{ k.moze }}" hint-placeholder-val="{{ false }}"><span class="kx" role="button" title="Obriši praznu kalkulaciju" aria-label="Obriši praznu kalkulaciju" onClick="{{ k.obrisi }}">×</span></sc-if></span>
           </button>
         </sc-for>
       </div>
@@ -1254,9 +1257,9 @@ class Component extends DCLogic {
     if (!f.isbn && this.state.f.isbn) f.isbn = this.state.f.isbn;
     if (f.prod) f.prod = money(f.prod) + " €";
     if (f.izdavac && it.source !== "baza") {
-      // Lovro 17.12.: izdavač iz vanjskog izvora povezuje se s indeksiranim (isti naziv bez obzira na velika slova), a mjesto se uzima iz našeg indeksa.
+      // Lovro 17.12.: izdavač iz vanjskog izvora povezuje se s indeksiranim (isti naziv bez obzira na velika slova); mjesto iz indeksa samo kad ga izvor nema.
       var II0 = this.izdIndex(); var ime0 = Object.keys(II0.cnt).filter(function(a){ return norm(a) === norm(f.izdavac); })[0];
-      if (ime0) { f.izdavac = ime0; if (II0.mj[ime0]) { f.mjesto = II0.mj[ime0]; src.mjesto = "auto"; } }
+      if (ime0) { f.izdavac = ime0; if (!f.mjesto && II0.mj[ime0]) { f.mjesto = II0.mj[ime0]; src.mjesto = "auto"; } } // mjesto izvora ima prednost (izdavači sele, npr. Fraktura)
     }
     if (!f.mjesto) { var m = MJESTA[String(f.izdavac).toLowerCase()]; if (m) { f.mjesto = m; src.mjesto = "auto"; } }
     var from = it.source === "baza" ? { sku: r.sku, snap: Object.assign({}, f) } : null;
@@ -1612,7 +1615,9 @@ class Component extends DCLogic {
       cancelNew: function(){ self.setState({ newForm: false }); },
       onNewDob: function(e){ self.setState({ newDob: e.target.value }); },
       createKalk: function(){ var id = self.state.nextK; var k = { id: id, datum: danas(), dob: "Građani", user: curUser(), mine: true, status: "Otvorena", items: [] }; self.setState({ kalks: [k].concat(self.state.kalks), nextK: id + 1, newForm: false, locks: {kol: true, stanje: true} }); self.go("kalk", id, "Otvorena kalkulacija " + id + ". Po potrebi upišite naziv i promijenite dobavljača (zadano Građani), zatim + Upiši knjigu."); },
-      kalkRows: st.kalks.slice().sort(function(a,b){ return b.id - a.id; }).map(function(k){ return { id: k.id, naziv: k.naziv || "Bez naziva", datum: k.datum, dob: k.dob, user: k.user, n: k.items.length, iznos: sumOf(k.items), status: k.status, chipCls: "chip " + (k.status === "Otvorena" ? "otv" : "zav"), open: function(){ self.go("kalk", k.id); } }; }),
+      kalkRows: st.kalks.slice().sort(function(a,b){ return b.id - a.id; }).map(function(k){ return { id: k.id, naziv: k.naziv || "Bez naziva", datum: k.datum, dob: k.dob, user: k.user, n: k.items.length, iznos: sumOf(k.items), status: k.status, chipCls: "chip " + (k.status === "Otvorena" ? "otv" : "zav"), open: function(){ self.go("kalk", k.id); },
+        // Lovro 17.12.: crveni × samo kod otvorene i prazne kalkulacije.
+        moze: k.status === "Otvorena" && !k.items.length, obrisi: function(e){ if (e) { e.stopPropagation(); e.preventDefault(); } if (k.status !== "Otvorena" || k.items.length) return; self.setState({ kalks: self.state.kalks.filter(function(x){ return x.id !== k.id; }), status: "Kalkulacija " + k.id + " obrisana.", kind: "info" }); } }; }),
       kHead: K ? ("Kalkulacija br. " + K.id + " · " + K.datum + " · " + K.user) : "",
       kStatus: K ? K.status : "", kChipCls: "chip " + (K && K.status === "Otvorena" ? "otv" : "zav"),
       kNaziv: K ? (K.naziv || "") : "", kNazivRO: !(K && K.mine && K.status === "Otvorena"),
@@ -2145,7 +2150,7 @@ class Component extends DCLogic {
         if ((r.osobe || []).indexOf(staro) >= 0) d("osobe", r.osobe.map(function(o){ return o === staro ? novo : o; }).filter(function(o, i, a){ return a.indexOf(o) === i; }));
         if ((r.suradnici || []).some(function(o){ return o.ime === staro; })) d("suradnici", r.suradnici.map(function(o){ return o.ime === staro ? Object.assign({}, o, { ime: novo }) : o; }));
       } else if (tab === "izd") {
-        if (r.izdavac === staro) { d("izdavac", novo); if (mjNovo != null && (!r.mjesto || r.mjesto === mjSt)) d("mjesto", mjNovo); }
+        if (r.izdavac === staro) { d("izdavac", novo); if (mjNovo != null && !r.mjesto) d("mjesto", mjNovo); } // postojeće mjesto artikla ostaje (izdavač je mogao preseliti)
       } else if (tab === "kat") { if (r.kat === sf) d("kat", nf); }
       else { if (r.podkat === sf) { d("podkat", nf); d("kat", npar); } }
       return x;
