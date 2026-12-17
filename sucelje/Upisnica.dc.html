@@ -485,9 +485,6 @@ body:has(.root.lt){background:#f5f3ee}
             <sc-if value="{{ rw.showSet }}" hint-placeholder-val="{{ false }}">
               <div class="cvl set" style="left: {{ rw.sx }}%; top: 0; height: {{ rw.vh }}%;"></div>
             </sc-if>
-            <sc-if value="{{ rw.hint }}" hint-placeholder-val="{{ false }}">
-              <div class="cstep">{{ rw.hint }}</div>
-            </sc-if>
           </sc-if>
           <sc-if value="{{ showCover }}" hint-placeholder-val="{{ false }}">
             <div class="{{ coverCls }}" style="position: absolute; inset: 4%; border-radius: 3px; color: #fff6ea; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; box-sizing: border-box; height: auto; flex: none; font-size: 12px;">
@@ -536,7 +533,7 @@ body:has(.root.lt){background:#f5f3ee}
               <button class="{{ ocrTabCls }}" tabIndex="-1" onClick="{{ ocrTab }}" title="OCR stražnje korice: privremeni sken, ne sprema se uz artikl">OCR</button>
             </sc-if>
           </div>
-          <button class="btn sm ic" tabIndex="-1" onClick="{{ reCrop }}" title="Izreži ponovo (vraća prvotni sken)" aria-label="Izreži ponovo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>
+          <button class="btn sm ic" tabIndex="-1" onClick="{{ reCrop }}" title="Izreži: prvi klik vraća prvotni sken i zadani rez, ponovni klik mijenja način (rez iz kuta / slobodan rez s dva klika); Esc isključuje alat" aria-label="Izreži"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>
           <button class="btn sm" tabIndex="-1" onClick="{{ goSpine }}" title="Odredi granicu hrpta i naslovne korice">Hrbat</button>
           <button class="btn pri sm" tabIndex="-1" onClick="{{ scan }}">Skeniraj</button>
         </div>
@@ -1047,6 +1044,9 @@ function slikaStil(c){
 }
 function kutRezaOd(c){ return (c && c.kr) || (c && c.kut) || "GL"; } // početna točka reza: ručno (Opcije skenera) ili kut knjige
 function kutK(c){ return KUT_IME[KUT_SUPR[kutRezaOd(c)]]; }
+// Slobodan rez (Lovro 17.12.): dva klika na bilo koja dva suprotna kuta. Zadano za skenove 2–5 i OCR (knjiga može ležati u bilo kojem kutu), za naslovnicu rez iz kuta; gumb Izreži mijenja način.
+function slobodniRez(st){ return st.slob != null ? st.slob : (st.slot || 1) !== 1; }
+function uputaReza(st, c, sto){ return slobodniRez(st) ? "Slobodan rez: kliknite jedan kut " + sto + ", zatim suprotni" : "Kliknite " + kutK(c) + " kut " + sto; }
 function kutA(c){ var k = kutRezaOd(c); return { x: k[1] === "D" ? SW : 0, y: k[0] === "D" ? SH : 0 }; }
 function cm1(v){ return (Math.round(v * 10) / 10).toFixed(1).replace(".", ","); }
 // Sličica naslovnice u izbornicima (Lovro 17.12.): naša spremljena naslovnica za artikle iz baze (samo u aplikaciji),
@@ -1668,8 +1668,7 @@ class Component extends DCLogic {
       scanClick: function(e){ self.scanClickAt(e); },
       scanMove: function(e){ var p = self.ptr(e); if (p) self.setState({ mouse: p }); },
       scanLeave: function(){ if (self.state.mouse) self.setState({ mouse: null }); },
-      reCrop: function(){ if ((self.state.slot || 1) > 1) { var A = self.aktiv(); if (!A.c || !A.c.raw) { self.setState({ status: "Najprije skenirajte (sken " + A.n + ").", kind: "info" }); return; } self.xSet({ cr: null }); self.setState({ cmode: "xcrop", cstart: null, status: "Prvotni sken " + A.n + ". Kliknite " + kutK(A.c) + " kut stranice.", kind: "info" }); return; }
-        var c = self.state.cover; if (!c || !c.raw) { self.setState({ status: "Rez je moguć na skenu naslovnice (sken 1).", kind: "info" }); return; } self.setState({ cr: null, spine: null, cstart: null, cmode: "crop", status: "Prvotni sken. Kliknite " + kutK(c) + " kut korice.", kind: "info" }); },
+      reCrop: function(){ self.izrezi(); },
       goSpine: function(){ if (!self.state.cr) { self.setState({ status: "Najprije izrežite knjigu: kliknite " + kutK(self.state.cover) + " kut korice.", kind: "warn" }); return; } self.setState({ cmode: "hrbat", status: "Kliknite granicu hrpta i naslovne korice. Esc ili Enter: knjiga bez hrpta.", kind: "info" }); },
       kolVal: f.kol || "1",
       kolCls: "in" + (self.isLocked("kol") ? " lck" : (String(f.kol || "1") !== "1" ? " warn" : "")) + ((bad.kol || (st.missMark && !String(f.kol || "").trim())) ? " bad" : ""),
@@ -1889,6 +1888,21 @@ class Component extends DCLogic {
     var ost = Math.ceil(p.est - el);
     return { w: Math.min(98, el / p.est * 100), txt: co + " · " + p.dpi + " DPI · " + (ost > 0 ? "još " + ost + " s" : "pri kraju…") };
   }
+  izrezi(){
+    // Gumb Izreži (Lovro 17.12.): prvi pritisak = zadani način (naslovnica: rez iz kuta; skenovi 2–5 i OCR: slobodan rez s dva klika),
+    // ponovni pritisak dok rez još nije napravljen = drugi način; Esc isključuje alat.
+    var st = this.state, sl = st.slot || 1; var A = this.aktiv(); var c = A.c;
+    var mode = sl === "O" ? "ocrcrop" : sl === 1 ? "crop" : "xcrop", sto = sl === 1 || sl === "O" ? "korice" : "stranice";
+    if (st.scan) return;
+    if (!c || !c.raw) { this.setState({ status: sl === 1 && c ? "Rez je moguć samo na skenu, ne na slici iz baze." : "Najprije skenirajte" + (sl === "O" ? " (gumb OCR)." : " (sken " + sl + ")."), kind: "info" }); return; }
+    if (sl === "O" && (c.polja || []).length) { this.setState({ status: "Najprije Esc-om vratite označena polja teksta.", kind: "info" }); return; }
+    var slob = (st.cmode === mode && !A.cr) ? !slobodniRez(st) : null;
+    var s2 = Object.assign({}, st, { slob: slob });
+    if (sl === "O") this.oSet({ cr: null }); else if (sl !== 1) this.xSet({ cr: null });
+    var upd = { cmode: mode, cstart: null, mouse: null, slob: slob, status: (sl === "O" || sl === 1 ? "Prvotni sken. " : "Prvotni sken " + sl + ". ") + uputaReza(s2, c, sto) + ". Ponovo Izreži: " + (slobodniRez(s2) ? "rez iz kuta" : "slobodan rez") + " · Esc: isključi alat.", kind: "info" };
+    if (sl === 1) Object.assign(upd, { cr: null, spine: null });
+    this.setState(upd);
+  }
   aktiv(){
     // Sken koji je prikazan u okviru: 1 = naslovnica (cover, cr), 2–5 = dodatni skenovi (extras[n], njegov cr).
     var st = this.state; var n = st.slot || 1;
@@ -1917,7 +1931,7 @@ class Component extends DCLogic {
       if (!xc || !xc.raw) { this.doScan(); return; }
       var xp = this.ptr(e) || st.mouse; if (!xp) return;
       if (st.cmode === "xcrop" && !A.cr) {
-        if (e && e.shiftKey && !st.cstart) { this.setState({ cstart: xp, status: "Rez s dva klika: kliknite suprotni kut. Esc poništava.", kind: "info" }); return; }
+        if (((e && e.shiftKey) || slobodniRez(st)) && !st.cstart) { this.setState({ cstart: xp, status: "Rez s dva klika: kliknite suprotni kut. Esc poništava.", kind: "info" }); return; }
         var xa = st.cstart || kutA(xc);
         var xr = { x0: Math.min(xa.x, xp.x), y0: Math.min(xa.y, xp.y), w: Math.abs(xp.x - xa.x), h: Math.abs(xp.y - xa.y) };
         if (xr.w < 3 || xr.h < 3) { this.setState({ status: "Rez je premalen. Kliknite " + kutK(xc) + " kut stranice.", kind: "warn" }); return; }
@@ -1931,7 +1945,7 @@ class Component extends DCLogic {
     if (!c.raw) { this.setState({ status: "Naslovnica je iz baze. Za novi sken: Skeniraj ili F2.", kind: "info" }); return; }
     var p = this.ptr(e) || st.mouse; if (!p) return;
     if (st.cmode === "crop") {
-      if (e && e.shiftKey && !st.cstart) { this.setState({ cstart: p, status: "Rez s dva klika: kliknite suprotni kut korice. Esc poništava.", kind: "info" }); return; }
+      if (((e && e.shiftKey) || slobodniRez(st)) && !st.cstart) { this.setState({ cstart: p, status: "Rez s dva klika: kliknite suprotni kut korice. Esc poništava.", kind: "info" }); return; }
       var a = st.cstart || kutA(st.cover);
       var x0 = Math.min(a.x, p.x), y0 = Math.min(a.y, p.y), w = Math.abs(p.x - a.x), h = Math.abs(p.y - a.y);
       if (w < 3 || h < 3) { this.setState({ status: "Rez je premalen. Kliknite " + kutK(st.cover) + " kut korice.", kind: "warn" }); return; }
@@ -1954,8 +1968,8 @@ class Component extends DCLogic {
       var A = this.aktiv(); if (!A.c || !A.c.raw) return false; var n = A.n;
       if (k === "Escape") {
         if (st.cstart) { this.setState({ cstart: null, status: "Prvi kut poništen.", kind: "info" }); return true; }
-        if (A.cr) { this.xSet({ cr: null }); this.setState({ cmode: "xcrop", status: "Vraćen prvotni sken " + n + ". Kliknite " + kutK(A.c) + " kut stranice.", kind: "info" }); return true; }
-        if (st.cmode === "xcrop") { var xx = Object.assign({}, st.extras || {}); delete xx[n]; this.setState({ extras: xx, cmode: null, status: "Sken " + n + " obrisan.", kind: "info" }); return true; }
+        if (A.cr) { this.xSet({ cr: null }); this.setState({ cmode: "xcrop", status: "Vraćen prvotni sken " + n + ". " + uputaReza(st, A.c, "stranice") + ". Esc: bez reza.", kind: "info" }); return true; }
+        if (st.cmode === "xcrop") { this.setState({ cmode: null, cstart: null, mouse: null, status: "Alat za rez isključen: sken " + n + " ostaje cijeli. Gumb Izreži vraća alat.", kind: "info" }); return true; }
         return false;
       }
       if (k === "Enter" && st.cmode === "xcrop" && !A.cr) {
@@ -1968,7 +1982,8 @@ class Component extends DCLogic {
     if (k === "Escape" && st.cmode === "hrbat" && st.cr) { this.setFormat(st.cr.w, st.cr.h, 0, null); return true; } // Lovro 10.12.: Esc u koraku hrpta = bez hrpta
     if (k === "Escape") {
       if (st.cstart) { this.setState({ cstart: null, status: "Prvi kut poništen.", kind: "info" }); return true; }
-      if (st.cr) { this.setState({ cr: null, spine: null, cmode: "crop", status: "Vraćen prvotni sken. Kliknite " + kutK(st.cover) + " kut korice.", kind: "info" }); return true; }
+      if (st.cr) { this.setState({ cr: null, spine: null, cmode: "crop", status: "Vraćen prvotni sken. " + uputaReza(st, st.cover, "korice") + ". Esc: isključi alat za rez.", kind: "info" }); return true; }
+      if (st.cmode === "crop") { this.setState({ cmode: null, mouse: null, status: "Alat za rez isključen. Naslovnica se sprema tek izrezana: gumb Izreži vraća alat.", kind: "info" }); return true; }
       return false;
     }
     if (k === "Enter" && st.cmode === "hrbat" && st.cr) { this.setFormat(st.cr.w, st.cr.h, 0, null); return true; }
@@ -2052,19 +2067,19 @@ class Component extends DCLogic {
     o.polja = (c.polja || []).map(function(q, i){ return { n: i + 1, x: dx(q.x0), y: dy(q.y0), w: dx(q.x0 + q.w) - dx(q.x0), h: dy(q.y0 + q.h) - dy(q.y0) }; });
     if (st.scan) return o;
     if (st.cmode === "crop" && !cr) {
-      if (m) { var a = st.cstart || kutA(c); var x0 = Math.min(a.x, m.x), y0 = Math.min(a.y, m.y), w = Math.abs(m.x - a.x), h = Math.abs(m.y - a.y);
+      if (m && (st.cstart || !slobodniRez(st))) { var a = st.cstart || kutA(c); var x0 = Math.min(a.x, m.x), y0 = Math.min(a.y, m.y), w = Math.abs(m.x - a.x), h = Math.abs(m.y - a.y);
         o.showBox = true; o.bx = dx(x0); o.by = dy(y0); o.bwid = dx(x0 + w) - dx(x0); o.bhei = dy(y0 + h) - dy(y0); o.boxTxt = cm1(w) + " × " + cm1(h) + " cm";
         o.lx = Math.min(70, dx(x0 + w) + 1); o.ly = Math.min(92, dy(y0 + h) + 1); }
       o.hint = st.cstart ? "Kliknite suprotni kut korice · Esc poništava" : "Kliknite " + kutK(c) + " kut korice · Shift+klik: rez s dva klika";
     }
     if (st.cmode === "xcrop" && !cr && (st.slot || 1) > 1) {
-      if (m) { var xa = st.cstart || kutA(c); var xx0 = Math.min(xa.x, m.x), xy0 = Math.min(xa.y, m.y), xw = Math.abs(m.x - xa.x), xh = Math.abs(m.y - xa.y);
+      if (m && (st.cstart || !slobodniRez(st))) { var xa = st.cstart || kutA(c); var xx0 = Math.min(xa.x, m.x), xy0 = Math.min(xa.y, m.y), xw = Math.abs(m.x - xa.x), xh = Math.abs(m.y - xa.y);
         o.showBox = true; o.bx = dx(xx0); o.by = dy(xy0); o.bwid = dx(xx0 + xw) - dx(xx0); o.bhei = dy(xy0 + xh) - dy(xy0); o.boxTxt = cm1(xw) + " × " + cm1(xh) + " cm";
         o.lx = Math.min(70, dx(xx0 + xw) + 1); o.ly = Math.min(92, dy(xy0 + xh) + 1); }
       o.hint = st.cstart ? "Kliknite suprotni kut · Esc poništava" : "Kliknite " + kutK(c) + " kut stranice · Enter: bez reza · Esc: obriši sken";
     }
     if (st.cmode === "ocrcrop" && !cr) {
-      if (m) { var oa = st.cstart || kutA(c); var ox0 = Math.min(oa.x, m.x), oy0 = Math.min(oa.y, m.y), ow = Math.abs(m.x - oa.x), oh = Math.abs(m.y - oa.y);
+      if (m && (st.cstart || !slobodniRez(st))) { var oa = st.cstart || kutA(c); var ox0 = Math.min(oa.x, m.x), oy0 = Math.min(oa.y, m.y), ow = Math.abs(m.x - oa.x), oh = Math.abs(m.y - oa.y);
         o.showBox = true; o.bx = dx(ox0); o.by = dy(oy0); o.bwid = dx(ox0 + ow) - dx(ox0); o.bhei = dy(oy0 + oh) - dy(oy0); o.boxTxt = cm1(ow) + " × " + cm1(oh) + " cm";
         o.lx = Math.min(70, dx(ox0 + ow) + 1); o.ly = Math.min(92, dy(oy0 + oh) + 1); }
       o.hint = st.cstart ? "Kliknite suprotni kut korice · Esc poništava" : "OCR: kliknite " + kutK(c) + " kut korice · Enter: bez reza · Esc: zatvori OCR";
@@ -2101,8 +2116,8 @@ class Component extends DCLogic {
       var dx = st.dpiX || "150"; var pov = this.ocrPovrsina();
       var x0 = Object.assign({}, st.extras || {}); delete x0[n];
       var tok = this._tok = (this._tok || 0) + 1;
-      var gotov = function(x){ if (self._tok !== tok) return; var xx = Object.assign({}, self.state.extras || {}); xx[n] = x; self.setState({ scan: null, extras: xx, cmode: "xcrop", cstart: null, mouse: null, status: "Sken " + n + " gotov (" + dx + " DPI). Kliknite " + kutK(x) + " kut stranice. Enter: bez reza · Esc: obriši sken.", kind: "ok" }); };
-      this.setState({ scan: "warm", extras: x0, crop: false, cmode: null, cstart: null, status: "Skeniranje (sken " + n + ") na " + dx + " DPI" + (pov ? " (" + cm1(pov.sirina) + " × " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
+      var gotov = function(x){ if (self._tok !== tok) return; var xx = Object.assign({}, self.state.extras || {}); xx[n] = x; self.setState({ scan: null, extras: xx, cmode: "xcrop", cstart: null, mouse: null, slob: null, status: "Sken " + n + " gotov (" + dx + " DPI). " + uputaReza({ slot: n }, x, "stranice") + ". Gumb Izreži: rez iz kuta · Enter ili Esc: bez reza.", kind: "ok" }); };
+      this.setState({ scan: "warm", extras: x0, crop: false, cmode: null, cstart: null, status: "Skeniranje (sken " + n + ") na " + dx + " DPI" + (pov ? " (puna širina, visina " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
       if (typeof window !== "undefined" && window.SKENER) {
         self.skeniraj(dx, pov).then(function(r){
           gotov(skenSlika(r, self.state.skP, { cr: null }));
@@ -2111,7 +2126,7 @@ class Component extends DCLogic {
       }
       var durx = {"75":1600,"150":2600,"300":4000,"600":6500}[dx] || 2600;
       var TT = ["", "", "NASLOVNA STRANICA", "SADRŽAJ", "IZ UNUTRAŠNJOSTI", "POLEĐINA"];
-      var page = { raw: true, naslov: (f.naslov || "Knjiga") + (TT[n] ? " · " + TT[n] : ""), autor: "", c: (st.cover && st.cover.c) || 2, bw: pov ? pov.sirina - 0.8 : 13.2, bh: pov ? pov.visina - 0.7 : 20.6, sp: 0, cr: null };
+      var page = { raw: true, naslov: (f.naslov || "Knjiga") + (TT[n] ? " · " + TT[n] : ""), autor: "", c: (st.cover && st.cover.c) || 2, bw: pov ? pov.fs + 0.2 : 13.2, bh: pov ? pov.fv + 0.3 : 20.6, sp: 0, cr: null };
       setTimeout(function(){ if (self._tok === tok) self.setState({ scan: "sweep", status: "Skeniranje (sken " + n + ") na " + dx + " DPI… Esc: prekid.", kind: "info" }); }, 800);
       setTimeout(function(){ gotov(page); }, 800 + durx + 100);
       return;
@@ -2122,7 +2137,7 @@ class Component extends DCLogic {
       self.skeniraj(st.dpi).then(function(r){
         if (typeof r === "string") r = { url: r };
         var cov = skenSlika(r, self.state.skP, { naslov: f.naslov || "", autor: f.autor || "", src: "skenirana na " + st.dpi + " DPI" });
-        self.setState({ scan: null, cover: cov, cmode: "crop", status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite " + kutK(cov) + " kut korice.", kind: "ok" });
+        self.setState({ scan: null, cover: cov, cmode: "crop", slob: null, status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite " + kutK(cov) + " kut korice.", kind: "ok" });
       }, function(err){
         self.setState({ scan: null, status: (err && err.message) || "Skeniranje nije uspjelo.", kind: "warn" });
       });
@@ -2136,7 +2151,7 @@ class Component extends DCLogic {
     this.setState({ scan: "warm", cover: null, crop: false, cr: null, spine: null, cstart: null, cmode: null, status: "Pokrećem skener… Esc: prekid.", kind: "info" });
     var tok = this._tok = (this._tok || 0) + 1;
     setTimeout(function(){ if (self._tok !== tok) return; self.setState({ scan: "sweep", cover: cover, status: "Skeniranje na " + st.dpi + " DPI…", kind: "info" }); }, 800);
-    setTimeout(function(){ if (self._tok !== tok) return; self.setState({ scan: null, cmode: "crop", status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite donji desni kut korice.", kind: "ok" }); }, 800 + dur + 100);
+    setTimeout(function(){ if (self._tok !== tok) return; self.setState({ scan: null, cmode: "crop", slob: null, status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite donji desni kut korice.", kind: "ok" }); }, 800 + dur + 100);
   }
   prekiniSken(){
     // Esc tijekom skeniranja: skeniranje se prekida bez slike (skener ne predaje djelomičnu sliku).
@@ -2151,7 +2166,9 @@ class Component extends DCLogic {
     var fm = String(this.state.f.format || "").match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/);
     if (!fm) return null;
     var rz = parseFloat(String((this.state.skP || {}).rezerva || "1").replace(",", ".")); if (!(rz >= 0)) rz = 1;
-    return { sirina: parseFloat(fm[1].replace(",", ".")) + rz, visina: parseFloat(fm[2].replace(",", ".")) + rz };
+    // Lovro 17.12.: puna širina stakla (knjiga može biti uz lijevi ili desni rub), visina samo do visine knjige (+ rezerva); vrijeme skena ovisi o visini.
+    var fs = parseFloat(fm[1].replace(",", ".")), fv = parseFloat(fm[2].replace(",", "."));
+    return { sirina: 0, visina: fv + rz, fs: fs, fv: fv };
   }
   doOcr(){
     // OCR stražnje korice (Lovro 11.12.): zaseban privremeni tab „OCR” uz skenove 1–5. Sken se ne sprema uz artikl;
@@ -2164,13 +2181,13 @@ class Component extends DCLogic {
     var cm1s = (st.slot || 1) === 1 ? st.cmode : (st.cmode1 || null);
     var pokaziSken = function(back){
       if (self._tok !== tok) return;
-      self.setState({ scan: null, ocr: false, ocrSken: Object.assign(back, { cr: null, polja: [] }), slot: "O", cmode: "ocrcrop", cstart: null, mouse: null, status: "Stražnja korica skenirana. Kliknite " + kutK(back) + " kut korice (Enter: bez reza · Esc: zatvori OCR).", kind: "ok" });
+      self.setState({ scan: null, ocr: false, ocrSken: Object.assign(back, { cr: null, polja: [] }), slot: "O", cmode: "ocrcrop", cstart: null, mouse: null, slob: null, status: "Stražnja korica skenirana. " + uputaReza({ slot: "O" }, back, "korice") + " (gumb Izreži: rez iz kuta · Enter ili Esc: bez reza).", kind: "ok" });
     };
     var greska = function(err){
       self.setState({ scan: null, ocr: false, slot: 1, cmode: cm1s, status: (err && err.prekinuto) ? "Skeniranje prekinuto." : ((err && err.message) || "Skeniranje nije uspjelo."), kind: (err && err.prekinuto) ? "info" : "warn" });
     };
     var dpiO = (st.skP || {}).dpiO || "300";
-    this.setState({ scan: "warm", ocr: true, ocrSken: null, slot: "O", cmode1: cm1s, cmode: null, cstart: null, mouse: null, status: "Položite stražnju koricu na skener. Skeniranje na " + dpiO + " DPI" + (pov ? " (" + cm1(pov.sirina) + " × " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
+    this.setState({ scan: "warm", ocr: true, ocrSken: null, slot: "O", cmode1: cm1s, cmode: null, cstart: null, mouse: null, status: "Položite stražnju koricu na skener. Skeniranje na " + dpiO + " DPI" + (pov ? " (puna širina, visina " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
     if (typeof window !== "undefined" && window.OCR && window.SKENER) {
       self.skeniraj(Number(dpiO) || 300, Object.assign({ sivo: !!(st.skP || {}).sivo }, pov || {})).then(function(r){
         pokaziSken(skenSlika(r, self.state.skP, { ocr: true }));
@@ -2178,7 +2195,7 @@ class Component extends DCLogic {
       return;
     }
     // Skica: simulirani sken.
-    var bw = pov ? pov.sirina - 0.8 : 13.2, bh = pov ? pov.visina - 0.7 : 20.6;
+    var bw = pov ? pov.fs + 0.2 : 13.2, bh = pov ? pov.fv + 0.3 : 20.6;
     var back = { raw: true, ocr: true, back: true, naslov: st.f.naslov || "", autor: st.f.autor || "", c: st.cover && st.cover.c ? st.cover.c : 2, bw: bw, bh: bh, sp: 0 };
     var dur = pov ? Math.round(4000 * pov.visina / SH) : 4000;
     setTimeout(function(){ if (self._tok === tok) self.setState({ scan: "sweep", status: "Skeniranje stražnje korice… Esc: prekid.", kind: "info" }); }, 900);
@@ -2194,7 +2211,7 @@ class Component extends DCLogic {
     var st = this.state; var o = st.ocrSken; if (!o) { this.doOcr(); return; }
     var p = this.ptr(e) || st.mouse; if (!p) return;
     if (st.cmode === "ocrcrop" && !o.cr) {
-      if (e && e.shiftKey && !st.cstart) { this.setState({ cstart: p, status: "Rez s dva klika: kliknite suprotni kut korice. Esc poništava.", kind: "info" }); return; }
+      if (((e && e.shiftKey) || slobodniRez(st)) && !st.cstart) { this.setState({ cstart: p, status: "Rez s dva klika: kliknite suprotni kut korice. Esc poništava.", kind: "info" }); return; }
       var a = st.cstart || kutA(o);
       var r = { x0: Math.min(a.x, p.x), y0: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) };
       if (r.w < 3 || r.h < 3) { this.setState({ status: "Rez je premalen. Kliknite " + kutK(o) + " kut korice.", kind: "warn" }); return; }
@@ -2219,7 +2236,8 @@ class Component extends DCLogic {
         this.oSet({ polja: pp.slice(0, -1) });
         this.setState({ f: f2, cmode: "ocr", cstart: zad.q || null, status: "Polje " + pp.length + " vraćeno" + (makn ? " i njegov tekst uklonjen iz Opisa" : " (tekst u Opisu je u međuvremenu mijenjan, pa nije uklonjen)") + ". " + (zad.q ? "Kliknite suprotni kut polja " + pp.length + " · Esc: poništi prvi kut." : "Označite polje " + pp.length + " ponovo."), kind: makn ? "info" : "warn" });
       }
-      else if (o.cr) { this.oSet({ cr: null }); this.setState({ cmode: "ocrcrop", mouse: null, status: "Vraćen prvotni sken. Kliknite " + kutK(o) + " kut korice.", kind: "info" }); }
+      else if (o.cr) { this.oSet({ cr: null }); this.setState({ cmode: "ocrcrop", mouse: null, status: "Vraćen prvotni sken. " + uputaReza(st, o, "korice") + ". Esc: bez reza.", kind: "info" }); }
+      else if (st.cmode === "ocrcrop") this.setState({ cmode: "ocr", mouse: null, status: "Alat za rez isključen. Označite polje teksta: kliknite jedan kut, zatim suprotni. Esc: zatvori OCR.", kind: "info" });
       else this.ocrZatvori("OCR zatvoren.");
       return true;
     }
