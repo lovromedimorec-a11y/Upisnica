@@ -76,6 +76,8 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 .rspine b{writing-mode:vertical-rl;transform:rotate(180deg);font:700 11px/1 Inter,sans-serif;color:#fff6ea;letter-spacing:.08em;white-space:nowrap}
 .rcover{flex:1 1 auto;height:100%;box-sizing:border-box;padding:7% 8%;display:flex;flex-direction:column;justify-content:flex-end;color:#fff6ea}
 .cbox{position:absolute;border:2px dashed #5eead4;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none}
+.cbox.ns{box-shadow:none}
+.cmaska{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cvl{position:absolute;width:0;border-left:2px dashed #f59e0b;pointer-events:none}
 .cvl.set{border-left-color:#fb923c}
 .clab{position:absolute;padding:4px 8px;border-radius:6px;background:rgba(11,18,34,.92);border:1px solid #2aa79a;color:#99f6e4;font:600 12px/1.2 Inter,sans-serif;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
@@ -449,12 +451,15 @@ body:has(.root.lt){background:#f5f3ee}
               </div>
               </sc-if>
             </div>
+            <sc-if value="{{ rw.maska }}" hint-placeholder-val="{{ false }}">
+              <svg class="cmaska" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{ rw.maskD }}" fill="rgba(0,0,0,.45)" fill-rule="evenodd"></path></svg>
+            </sc-if>
             <sc-for list="{{ rw.polja }}" as="pl" hint-placeholder-count="0">
-              <div class="cbox" style="left: {{ pl.x }}%; top: {{ pl.y }}%; width: {{ pl.w }}%; height: {{ pl.h }}%; border-style: solid; opacity: .75; box-shadow: none;"></div>
+              <div class="cbox" style="left: {{ pl.x }}%; top: {{ pl.y }}%; width: {{ pl.w }}%; height: {{ pl.h }}%; border-style: solid; box-shadow: none;"></div>
               <div class="clab" style="left: {{ pl.x }}%; top: {{ pl.y }}%;">{{ pl.n }}</div>
             </sc-for>
             <sc-if value="{{ rw.showBox }}" hint-placeholder-val="{{ false }}">
-              <div class="cbox" style="left: {{ rw.bx }}%; top: {{ rw.by }}%; width: {{ rw.bwid }}%; height: {{ rw.bhei }}%;"></div>
+              <div class="{{ rw.boxCls }}" style="left: {{ rw.bx }}%; top: {{ rw.by }}%; width: {{ rw.bwid }}%; height: {{ rw.bhei }}%;"></div>
               <div class="clab" style="left: {{ rw.lx }}%; top: {{ rw.ly }}%;">{{ rw.boxTxt }}</div>
             </sc-if>
             <sc-if value="{{ rw.showLine }}" hint-placeholder-val="{{ false }}">
@@ -1800,6 +1805,12 @@ class Component extends DCLogic {
       var np = ((c.polja || []).length) + 1;
       o.hint = st.cstart ? "Kliknite suprotni kut polja " + np + " · Esc poništava" : "Polje " + np + ": kliknite jedan kut teksta, zatim suprotni · Enter: " + (cr ? "cijela korica · Esc: prvotni sken" : "cijeli sken · Esc: zatvori OCR");
     }
+    // OCR (Lovro 17.12.): okolina se zatamnjuje samo jednom, a sva polja (gotova i trenutno) ostaju svijetla.
+    o.boxCls = "cbox";
+    if (st.cmode === "ocr" && (o.polja.length || o.showBox)) {
+      var rupe = o.polja.slice(); if (o.showBox) { rupe.push({ x: o.bx, y: o.by, w: o.bwid, h: o.bhei }); o.boxCls = "cbox ns"; }
+      o.maska = true; o.maskD = "M0 0H100V100H0Z" + rupe.map(function(r){ return "M" + r.x + " " + r.y + "h" + r.w + "v" + r.h + "h" + (-r.w) + "Z"; }).join("");
+    } else o.maska = false;
     if (cr) { o.vh = cr.h * s / SH * 100; }
     if (st.cmode === "hrbat" && cr) {
       if (m) { var x = Math.min(cr.x0 + cr.w - 2, Math.max(cr.x0, m.x)); o.showLine = true; o.vx = dx(x); o.vlx = Math.min(62, dx(x) + 1.5); o.lineTxt = "korica " + cm1(cr.x0 + cr.w - x) + " cm · hrbat " + cm1(x - cr.x0) + " cm"; }
