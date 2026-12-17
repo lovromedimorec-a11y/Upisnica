@@ -136,6 +136,8 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 .sgl-x{flex:1 1 auto;min-width:0;font-size:13px;color:var(--k25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sgl.act{color:var(--k17);font-weight:600}
 .sgl.wth{align-items:center;padding:6px 14px}
+.th{position:relative;overflow:hidden}
+.th .thi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--k11)}
 .th.th-s{flex:0 0 30px;width:30px;height:42px;font-size:11px}
 .sg-h{padding:6px 8px 8px;color:var(--k25);font:500 12px/1.3 Inter,sans-serif}
 .sg-i{display:flex;width:100%;gap:10px;align-items:center;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--k22);text-align:left;cursor:pointer;font-family:Inter,sans-serif}
@@ -274,7 +276,7 @@ body:has(.root.lt){background:#f5f3ee}
             <sc-if value="{{ naslovSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Artikli istog naslova" style="width: 100%;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
-                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}</span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
+                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}<sc-if value="{{ it.img }}" hint-placeholder-val="{{ false }}"><img class="thi" src="{{ it.img }}" alt="" loading="lazy" onError="{{ it.imgErr }}"></sc-if></span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
                   </sc-for>
                 </div>
               </sc-if>
@@ -291,7 +293,7 @@ body:has(.root.lt){background:#f5f3ee}
                 <div class="sg-h">{{ sugHead }} · <kbd>↑</kbd><kbd>↓</kbd> odabir, <kbd>Enter</kbd> preuzmi, <kbd>Esc</kbd> zatvori</div>
                 <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="2">
                   <button type="button" tabIndex="-1" class="{{ it.cls }}" onMouseDown="{{ it.pick }}">
-                    <span class="{{ it.thCls }}">{{ it.ini }}</span>
+                    <span class="{{ it.thCls }}">{{ it.ini }}<sc-if value="{{ it.img }}" hint-placeholder-val="{{ false }}"><img class="thi" src="{{ it.img }}" alt="" loading="lazy" onError="{{ it.imgErr }}"></sc-if></span>
                     <span style="flex: 1 1 auto; min-width: 0; display: block;">
                       <span class="sg-t" style="display: block;">{{ it.naslov }}</span>
                       <span class="sg-s" style="display: block;">{{ it.line2 }}</span>
@@ -312,7 +314,7 @@ body:has(.root.lt){background:#f5f3ee}
               <sc-if value="{{ autorSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Autori" style="width: 100%; min-width: 280px;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
-                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}</span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
+                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}<sc-if value="{{ it.img }}" hint-placeholder-val="{{ false }}"><img class="thi" src="{{ it.img }}" alt="" loading="lazy" onError="{{ it.imgErr }}"></sc-if></span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
                   </sc-for>
                 </div>
               </sc-if>
@@ -323,7 +325,7 @@ body:has(.root.lt){background:#f5f3ee}
               <sc-if value="{{ izdSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Izdavači" style="width: 100%; min-width: 280px;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
-                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}</span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
+                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}<sc-if value="{{ it.img }}" hint-placeholder-val="{{ false }}"><img class="thi" src="{{ it.img }}" alt="" loading="lazy" onError="{{ it.imgErr }}"></sc-if></span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
                   </sc-for>
                 </div>
               </sc-if>
@@ -1046,6 +1048,13 @@ function kutRezaOd(c){ return (c && c.kr) || (c && c.kut) || "GL"; } // početna
 function kutK(c){ return KUT_IME[KUT_SUPR[kutRezaOd(c)]]; }
 function kutA(c){ var k = kutRezaOd(c); return { x: k[1] === "D" ? SW : 0, y: k[0] === "D" ? SH : 0 }; }
 function cm1(v){ return (Math.round(v * 10) / 10).toFixed(1).replace(".", ","); }
+// Sličica naslovnice u izbornicima (Lovro 17.12.): naša spremljena naslovnica za artikle iz baze (samo u aplikaciji),
+// Open Library po ISBN-u za vanjske izvore (i za Google Books, čije slike ne koristimo). Bez slike ostaju inicijali.
+function sliciaNaslovnice(r, source){
+  if (!r) return "";
+  if (source === "baza") return typeof window !== "undefined" && window.ISBN && r.sku ? "/naslovnice/" + r.sku + ".jpg" : "";
+  var d = digits(r.isbn); return d.length >= 10 ? "https://covers.openlibrary.org/b/isbn/" + d + "-M.jpg?default=false" : "";
+}
 function initials(a){ var p = String(a||"").split(",")[0].trim(); return p ? p.slice(0,2).toUpperCase() : "?"; }
 function curUser(){ return (typeof window !== "undefined" && window.TRENUTNI && window.TRENUTNI.ime) || "Vi"; }
 function danas(){ var d = new Date(); return ("0"+d.getDate()).slice(-2) + "." + ("0"+(d.getMonth()+1)).slice(-2) + "." + d.getFullYear() + "."; }
@@ -1122,7 +1131,7 @@ class Component extends DCLogic {
     return { r: r, source: source, naslov: r.naslov, ini: initials(r.autor),
       line2: [r.autor, r.izdavac].filter(Boolean).join(" · "),
       line3: [r.mjesto, r.godina, r.str ? r.str + " str." : "", r.format, r.isbn ? "ISBN " + r.isbn : "bez ISBN-a"].filter(Boolean).join(" · "),
-      tag: source === "baza" ? ("Šifra " + r.sku + " · zaliha " + r.kol) : source, c: r.c || 0 };
+      tag: source === "baza" ? ("Šifra " + r.sku + " · zaliha " + r.kol) : source, c: r.c || 0, img: sliciaNaslovnice(r, source) };
   }
   langOf(t){
     var s0 = String(t || "");
@@ -1258,7 +1267,7 @@ class Component extends DCLogic {
       }
       var items = oc.map(function(o, i){
         var r = o.r, rk = Object.keys(o.raz);
-        return { r: r, source: r.src, isbnSamo: true, raz: o.raz, naslov: r.naslov, ini: initials(r.autor), c: i % 5,
+        return { r: r, source: r.src, isbnSamo: true, raz: o.raz, naslov: r.naslov, ini: initials(r.autor), c: i % 5, img: sliciaNaslovnice(r, r.src),
           line2: [r.autor, r.izdavac, r.mjesto, r.godina, r.str ? r.str + " str." : ""].filter(Boolean).join(" · "),
           line3: "ISBN " + r.isbn,
           razTxt: rk.length ? "≠ " + rk.map(function(k){ return NAZ[k] + " " + o.raz[k]; }).join(" · ") : "✓ poklapa se s upisom",
@@ -1523,7 +1532,7 @@ class Component extends DCLogic {
     var sugItems = s.items.map(function(it, i){ var txt = String(it.naslov || ""); var ix = (sq && !it.action) ? norm(txt).indexOf(sq) : -1; var hl = ix >= 0 ? { hlA: txt.slice(0, ix), hlB: txt.slice(ix, ix + sq.length), hlC: txt.slice(ix + sq.length), hasHl: true } : { hlA: txt, hlB: "", hlC: "", hasHl: false };
       var meta = it.action ? "" : (s.field === "naslov" ? [String(it.line2 || ""), it.r ? it.r.godina : "", it.source === "baza" ? ("šifra " + it.r.sku) : it.source].filter(Boolean).join(" · ") : (it.line2 || ""));
       var th = s.field === "naslov" && !it.action;
-      return Object.assign({}, it, hl, { meta: meta, hasTh: th, lcls: "sgl" + (th ? " wth" : "") + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), cls: "sg-i" + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), thCls: "th c" + it.c, tagCls: "tag " + (it.source === "baza" ? "baza" : "ext"), pick: function(e){ e.preventDefault(); self.pick(i); } }); });
+      return Object.assign({}, it, hl, { meta: meta, hasTh: th, lcls: "sgl" + (th ? " wth" : "") + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), cls: "sg-i" + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), thCls: "th c" + it.c, imgErr: function(e){ e.target.style.display = "none"; }, tagCls: "tag " + (it.source === "baza" ? "baza" : "ext"), pick: function(e){ e.preventDefault(); self.pick(i); } }); });
     var kindCls = {ok:"st-ok", err:"st-err", info:"st-info", warn:"st-warn"};
     var statusText = st.status;
     var statusKind = st.kind;
