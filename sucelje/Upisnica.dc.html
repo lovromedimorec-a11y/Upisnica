@@ -450,7 +450,7 @@ body:has(.root.lt){background:#f5f3ee}
               </sc-if>
             </div>
             <sc-for list="{{ rw.polja }}" as="pl" hint-placeholder-count="0">
-              <div class="cbox" style="left: {{ pl.x }}%; top: {{ pl.y }}%; width: {{ pl.w }}%; height: {{ pl.h }}%; border-style: solid; opacity: .75;"></div>
+              <div class="cbox" style="left: {{ pl.x }}%; top: {{ pl.y }}%; width: {{ pl.w }}%; height: {{ pl.h }}%; border-style: solid; opacity: .75; box-shadow: none;"></div>
               <div class="clab" style="left: {{ pl.x }}%; top: {{ pl.y }}%;">{{ pl.n }}</div>
             </sc-for>
             <sc-if value="{{ rw.showBox }}" hint-placeholder-val="{{ false }}">
