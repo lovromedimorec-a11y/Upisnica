@@ -163,6 +163,13 @@ body:has(.root.lt){background:#f5f3ee}
 .panel{box-sizing:border-box;padding:16px 18px;border-radius:12px;background:var(--k4);border:1px solid var(--k9)}
 .krow{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px;gap:12px;align-items:center;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--k9);background:transparent;color:var(--k22);font:500 14px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
 .krow:hover{background:var(--k5)}
+.ixrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 330px;gap:12px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--k9);min-height:36px;box-sizing:border-box}
+.ixrow.hd{min-height:0;padding:0 12px 8px;color:var(--k26);font:700 11px/1 Inter,sans-serif;letter-spacing:.06em;border-bottom:0}
+.ixrow.src{background:var(--k11)}
+.ixrow .ixa{display:flex;gap:6px;justify-content:flex-end}
+.ixrow .btn{height:30px;padding:0 10px;font-size:12px}
+.ixtab{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--k12);background:var(--k2);color:var(--k24);font:600 13px/1 Inter,sans-serif;cursor:pointer}
+.ixtab.on{background:var(--k11);color:var(--k17);border-color:var(--k18)}
 .khead{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px;gap:12px;padding:0 12px 8px;color:var(--k26);font:700 11px/1 Inter,sans-serif;letter-spacing:.06em}
 .chip{display:inline-flex;justify-content:center;padding:4px 10px;border-radius:999px;font:700 12px/1.2 Inter,sans-serif}
 .chip.otv{background:var(--k33);color:var(--k32)}
@@ -213,6 +220,7 @@ body:has(.root.lt){background:#f5f3ee}
     <span class="nav-i">Blagajna</span>
     <div class="nav-h">KATALOG</div>
     <button class="{{ navUnosCls }}" tabIndex="-1" onClick="{{ goPopis }}">Unos knjiga</button>
+    <button class="{{ navIxCls }}" tabIndex="-1" onClick="{{ goIx }}">Indeksi</button>
     <span class="nav-i">Knjige</span>
     <span class="nav-i">Kategorije</span>
     <span class="nav-i">Otkup knjiga</span>
@@ -698,6 +706,72 @@ body:has(.root.lt){background:#f5f3ee}
     </div>
     </sc-if>
 
+    <sc-if value="{{ vIx }}" hint-placeholder-val="{{ false }}">
+      <div class="panel" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+          <sc-for list="{{ ix.tabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" tabIndex="-1" onClick="{{ t.on }}">{{ t.naziv }}</button></sc-for>
+          <span style="flex: 1 1 auto;"></span>
+          <input class="in" style="width: 260px;" value="{{ ix.q }}" onInput="{{ ix.onQ }}" placeholder="Traži…" aria-label="Traži u indeksu" autocomplete="off">
+          <button class="btn pri" tabIndex="-1" onClick="{{ ix.dodaj }}">{{ ix.dodajTxt }}</button>
+        </div>
+        <sc-if value="{{ ix.spojiOn }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: var(--k11); color: var(--k17); font-size: 13px;">Spajanje: <b>{{ ix.spojiIz }}</b> → kliknite „U ovu” kod ispravne stavke. Esc: odustani.</div>
+        </sc-if>
+        <div class="ixrow hd"><span>{{ ix.hNaziv }}</span><span>ARTIKALA</span><span></span></div>
+        <div style="flex: 1 1 auto; min-height: 0; overflow: auto;">
+          <sc-if value="{{ ix.noviOn }}" hint-placeholder-val="{{ false }}">
+            <div class="ixrow src">
+              <span style="display: flex; gap: 6px; min-width: 0;">
+                <sc-if value="{{ ix.noviKat }}" hint-placeholder-val="{{ false }}">
+                  <select class="in" style="width: 210px;" value="{{ ix.noviKatVal }}" onChange="{{ ix.onNoviKat }}" aria-label="Kategorija"><sc-for list="{{ ix.katOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for></select>
+                </sc-if>
+                <input class="in" id="ix-novi" style="flex: 1 1 auto; min-width: 0;" value="{{ ix.noviVal }}" onInput="{{ ix.onNovi }}" onKeyDown="{{ ix.onEditKey }}" placeholder="{{ ix.noviPh }}" autocomplete="off" aria-label="Novi upis">
+                <sc-if value="{{ ix.imaMj }}" hint-placeholder-val="{{ false }}">
+                  <input class="in" style="width: 140px;" value="{{ ix.noviMj }}" onInput="{{ ix.onNoviMj }}" onKeyDown="{{ ix.onEditKey }}" placeholder="Mjesto" autocomplete="off" aria-label="Mjesto">
+                </sc-if>
+              </span>
+              <span></span>
+              <span class="ixa"><button class="btn" tabIndex="-1" onClick="{{ ix.odustani }}">Odustani</button><button class="btn pri" tabIndex="-1" onClick="{{ ix.spremi }}">Dodaj (Enter)</button></span>
+            </div>
+          </sc-if>
+          <sc-for list="{{ ix.rows }}" as="r" hint-placeholder-count="6">
+            <div class="{{ r.cls }}">
+              <sc-if value="{{ r.edit }}" hint-placeholder-val="{{ false }}">
+                <span style="display: flex; gap: 6px; min-width: 0;">
+                  <input class="in" id="ix-edit" style="flex: 1 1 auto; min-width: 0;" value="{{ r.editVal }}" onInput="{{ r.onEdit }}" onKeyDown="{{ r.onKey }}" autocomplete="off" aria-label="Ispravak">
+                  <sc-if value="{{ r.imaMj }}" hint-placeholder-val="{{ false }}">
+                    <input class="in" style="width: 140px;" value="{{ r.editMj }}" onInput="{{ r.onEditMj }}" onKeyDown="{{ r.onKey }}" placeholder="Mjesto" autocomplete="off" aria-label="Mjesto">
+                  </sc-if>
+                </span>
+              </sc-if>
+              <sc-if value="{{ r.view }}" hint-placeholder-val="{{ true }}">
+                <span style="min-width: 0;"><span style="display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ r.naziv }}</span><span style="display: block; font-size: 12px; color: var(--k24);">{{ r.sub }}</span></span>
+              </sc-if>
+              <span style="font-variant-numeric: tabular-nums; color: var(--k23);">{{ r.n }}</span>
+              <span class="ixa">
+                <sc-if value="{{ r.edit }}" hint-placeholder-val="{{ false }}"><button class="btn" tabIndex="-1" onClick="{{ ix.odustani }}">Odustani</button><button class="btn pri" tabIndex="-1" onClick="{{ ix.spremi }}">Spremi (Enter)</button></sc-if>
+                <sc-if value="{{ r.akcije }}" hint-placeholder-val="{{ true }}"><button class="btn" tabIndex="-1" onClick="{{ r.uredi }}">Ispravi</button><sc-if value="{{ r.moze }}" hint-placeholder-val="{{ true }}"><button class="btn" tabIndex="-1" onClick="{{ r.spoji }}">Spoji…</button></sc-if><sc-if value="{{ r.canDel }}" hint-placeholder-val="{{ false }}"><button class="btn" tabIndex="-1" style="color: var(--k44);" onClick="{{ r.obrisi }}">Obriši</button></sc-if></sc-if>
+                <sc-if value="{{ r.uOvu }}" hint-placeholder-val="{{ false }}"><button class="btn pri" tabIndex="-1" onClick="{{ r.spojiU }}">U ovu</button></sc-if>
+              </span>
+            </div>
+          </sc-for>
+          <div style="padding: 10px 12px; font-size: 12px; color: var(--k26);">{{ ix.podnozje }}</div>
+        </div>
+        <sc-if value="{{ ix.potvrda }}" hint-placeholder-val="{{ false }}">
+          <div style="position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 50;">
+            <div style="width: 540px; box-sizing: border-box; padding: 22px 24px; border-radius: 12px; background: var(--k4); border: 1px solid var(--k12); box-shadow: 0 20px 60px rgba(0,0,0,.5);">
+              <div style="font-size: 17px; font-weight: 700; margin-bottom: 8px;">{{ ix.potNaslov }}</div>
+              <div style="font-size: 13px; line-height: 1.55; color: var(--k23);">{{ ix.potTekst }}</div>
+              <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+                <button class="btn" style="height: 40px;" onClick="{{ ix.potNe }}">Odustani (Esc)</button>
+                <button class="btn pri" style="height: 40px;" onClick="{{ ix.potDa }}">Da, nastavi (Enter)</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ vPopis }}" hint-placeholder-val="{{ false }}">
       <div class="panel" style="flex: 1 1 auto; min-height: 0; overflow: auto;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px;">
@@ -818,6 +892,14 @@ var KATS = [["001", "Udžbenici"], ["002", "Književnost"], ["003", "Poezija"], 
 var PODKATS = [["001.001", "Osnovnoškolski udžbenici"], ["001.901", "Srednjoškolski udžbenici"], ["002.013", "Aforizmi, epigrami i poslovice"], ["002.001", "Antologije – domaći autori"], ["002.002", "Antologije – strani autori"], ["002.003", "Avantura i western"], ["002.017", "Biblioteka Reč i misao"], ["002.004", "Biografije i autobiografije"], ["002.006", "Domaća drama"], ["002.005", "Domaća proza"], ["002.012", "Erotska književnost"], ["002.014", "Humor i satira"], ["002.007", "Klasična i antička književnost"], ["002.019", "Kompleti i sabrana djela"], ["002.015", "Kratka proza"], ["002.008", "Krimići i trileri"], ["002.009", "Ljubići i romantika"], ["002.018", "Pet stoljeća hrvatske književnosti"], ["002.016", "Povijesni roman"], ["002.011", "Strana drama"], ["002.010", "Strana proza"], ["003.902", "Antologije poezije – domaći autori"], ["003.901", "Antologije poezije – strani autori"], ["003.001", "Čakavska i dijalektna poezija"], ["003.002", "Domaća poezija"], ["003.903", "Strana poezija"], ["004.005", "Bajke i basne"], ["004.006", "Dječja poezija"], ["004.002", "Dječji priručnici, enciklopedije i atlasi"], ["004.007", "Edukativne knjige i aktivnosti"], ["004.001", "Proza za djecu (7–12)"], ["004.003", "Slikovnice (0–6)"], ["004.004", "Young Adult (13+)"], ["005.004", "Distopija i utopija"], ["005.002", "Fantasy i fantastika"], ["005.003", "Horor"], ["005.001", "Znanstvena fantastika (SF)"], ["006.001", "Albanski"], ["006.002", "Bugarski"], ["006.003", "Češki i slovački"], ["006.004", "Deutsch fiction"], ["006.005", "Deutsch – ostalo"], ["006.007", "English fiction"], ["006.006", "English – društvene znanosti"], ["006.008", "English – ostalo"], ["006.009", "English – povijest i politika"], ["006.010", "Français fiction"], ["006.011", "Français – ostalo"], ["006.012", "Italiano fiction"], ["006.013", "Italiano – ostalo"], ["006.014", "Ostali jezici (other languages)"], ["006.015", "Slovenščina"], ["006.016", "Русский (ruski)"], ["007.001", "Brodogradnja"], ["007.002", "Pomorska povijest"], ["008.001", "Knjige prije 1945."], ["009.903", "Engleski jezik"], ["009.001", "Francuski jezik"], ["009.002", "Grčki i latinski"], ["009.901", "Hrvatski jezik"], ["009.003", "Njemački jezik"], ["009.902", "Ostali jezici"], ["009.004", "Ruski jezik"], ["009.005", "Talijanski jezik"], ["010.001", "Kritike i eseji"], ["010.002", "Lingvistika i filologija"], ["010.003", "Povijest književnosti"], ["010.006", "Teorija književnosti"], ["011.006", "Antropologija i etnologija"], ["011.001", "Filozofija"], ["011.007", "Kulturologija"], ["011.002", "Pedagogija"], ["011.003", "Politologija i novinarstvo"], ["011.004", "Psihologija"], ["011.005", "Sociologija"], ["012.001", "Duhovnost Istoka"], ["012.007", "Ezoterija i okultizam"], ["012.002", "Islam"], ["012.003", "Judaizam"], ["012.004", "Kršćanstvo"], ["012.005", "Mitologija"], ["012.006", "Novi duhovni pokreti"], ["012.008", "Ostalo"], ["013.007", "Domaća politika i publicistika"], ["013.901", "Drugi svjetski rat"], ["013.003", "Heraldika, ordenje, vojska i oružje"], ["013.004", "Hrvatska povijest"], ["013.002", "Jugoslavija"], ["013.009", "Lokalna povijest"], ["013.008", "NOB"], ["013.005", "Politika i publicistika"], ["013.006", "Svjetska povijest"], ["014.901", "Astronomija"], ["014.902", "Biologija"], ["014.001", "Elektrotehnika"], ["014.905", "Fizika"], ["014.002", "Geodezija"], ["014.003", "Geologija"], ["014.004", "Građevinarstvo"], ["014.904", "Informatika i telekomunikacije"], ["014.005", "Kemija"], ["014.906", "Klimatologija"], ["014.903", "Matematika"], ["014.006", "Obrt i tehnika"], ["014.007", "Popularna znanost"], ["014.008", "Promet"], ["014.009", "Statistika"], ["014.010", "Strojarstvo i brodogradnja"], ["015.001", "Alternativna medicina"], ["015.002", "Farmakologija"], ["015.003", "Opća medicina"], ["015.004", "Prehrana i dijetetika"], ["015.901", "Veterina"], ["017.001", "Marketing i menadžment"], ["017.002", "Opća ekonomija"], ["018.001", "Arheologija"], ["018.901", "Arhitektura i urbanizam"], ["018.009", "Dizajn"], ["018.003", "Etnologija i etnografija"], ["018.004", "Fotografija"], ["018.011", "Katalozi"], ["018.010", "Likovna umjetnost"], ["018.005", "Monografije"], ["018.006", "Povijest umjetnosti"], ["018.007", "Slikarske tehnike"], ["018.008", "Teorija umjetnosti"], ["019.001", "Film"], ["019.901", "Glazba"], ["019.902", "Kazalište"], ["019.002", "Note i tablature"], ["019.903", "Ples i balet"], ["020.001", "Bibliografije"], ["020.002", "Enciklopedije"], ["020.003", "Leksikoni"], ["021.903", "Agronomija"], ["021.910", "Botanika"], ["021.911", "Domaće životinje i uzgoj"], ["021.001", "Ekologija"], ["021.912", "Gljive i mikologija"], ["021.904", "Kućni ljubimci"], ["021.906", "Ljekovito bilje"], ["021.902", "Lov"], ["021.909", "Pčelarstvo"], ["021.907", "Povrćarstvo"], ["021.901", "Ribarstvo i ribolov"], ["021.002", "Šumarstvo"], ["021.908", "Vinogradarstvo"], ["021.905", "Voćarstvo"], ["021.003", "Vrtlarstvo"], ["022.001", "Azijska kuhinja"], ["022.902", "Hrvatska kuhinja"], ["022.002", "Mediteranska kuhinja"], ["022.901", "Slastičarstvo i deserti"], ["022.003", "Vegetarijansko i vegansko"], ["023.908", "Astrologija"], ["023.904", "Duhovnost"], ["023.901", "Joga i meditacija"], ["023.907", "Misterije i ezoterija"], ["023.906", "Parapsihologija"], ["023.905", "Popularna ekonomija"], ["023.902", "Popularna psihologija"], ["023.903", "Samopomoć i zdravlje"], ["024.001", "Borilačke vještine"], ["024.902", "Nautika i jedrenje"], ["024.002", "Planinarstvo"], ["024.901", "Sport (općenito)"], ["024.903", "Šah"], ["025.001", "DC Comics"], ["025.002", "Grafički roman"], ["025.003", "Manga"], ["025.004", "Marvel Comics"], ["025.005", "Ostalo"], ["025.006", "Strip (domaći)"], ["025.007", "Strip (strani)"], ["025.008", "Superheroji"], ["030.903", "Fotomonografije – Hrvatska i ex-Yu"], ["030.001", "Fotomonografije – Svijet"], ["030.902", "Putopisi"], ["030.002", "Turistički vodiči – Hrvatska"], ["030.901", "Turistički vodiči – Svijet"], ["034.904", "Igre, zabava i bonton"], ["034.901", "Kućne biljke i vrtlarstvo"], ["034.903", "Ručni radovi i odijevanje"], ["034.902", "Uređenje doma i uradi sam"], ["038.901", "Lokalna povijest i publicistika"], ["038.001", "Monografije gradova, mjesta i naselja"], ["038.002", "Monografije institucija i poduzeća"], ["038.003", "Monografije sportskih klubova i društava"], ["038.004", "Zbornici"], ["041.001", "041.001"]];
 var KATNAME = {}; KATS.forEach(function(c){ KATNAME[c[0]] = c[0] + " " + c[1]; });
 var PODKAT_PARENT = {}; PODKATS.forEach(function(p){ PODKAT_PARENT[p[0] + " " + p[1]] = KATNAME[p[0].slice(0,3)]; });
+// Indeksi (Lovro 17.12.): ručno uređeni popisi spremaju se u postavke („indeksi”) i zamjenjuju ugrađene.
+function primijeniIndekse(ix){
+  function zamijeni(a, b){ if (b) { a.length = 0; b.forEach(function(x){ a.push(Array.isArray(x) ? x.slice() : x); }); } }
+  zamijeni(AUTORI_X, ix.aut); zamijeni(IZDAVACI, ix.izd); zamijeni(KATS, ix.kat); zamijeni(PODKATS, ix.pod);
+  Object.keys(KATNAME).forEach(function(k){ delete KATNAME[k]; }); KATS.forEach(function(c){ KATNAME[c[0]] = c[0] + " " + c[1]; });
+  Object.keys(PODKAT_PARENT).forEach(function(k){ delete PODKAT_PARENT[k]; }); PODKATS.forEach(function(q){ PODKAT_PARENT[q[0] + " " + q[1]] = KATNAME[q[0].slice(0,3)]; });
+  IZDAVACI.forEach(function(x){ if (x[1]) MJESTA[x[0].toLowerCase()] = x[1]; });
+}
 function subsOf(code){ return PODKATS.filter(function(p){ return p[0].slice(0,3) === code; }); }
 var MJESTA = {"matica hrvatska":"Zagreb","školska knjiga":"Zagreb","znanje":"Zagreb","naprijed":"Zagreb","mladost":"Zagreb","zora":"Zagreb","feral tribune":"Split","vbz":"Zagreb","profil":"Zagreb","algoritam":"Zagreb","svjetlost":"Sarajevo","prosveta":"Beograd","penguin classics":"London"};
 var DB0 = [
@@ -972,6 +1054,7 @@ class Component extends DCLogic {
     if (cur.view === view && cur.curK === nk) return;
     var upd = { view: view, curK: nk, hist: st.hist.concat([cur]), fwd: [], sug: {open:false, field:"", items:[], idx:0} };
     if (msg) { upd.status = msg; upd.kind = "info"; } else { upd.status = ""; }
+    if (st.view === "indeksi" && view !== "indeksi") Object.assign(upd, { ixEdit: null, ixSpoji: null, ixPotvrda: null });
     if (st.view === "skener" && view !== "skener" && st.skN) { upd.skN = null; upd.skPotvrda = false; if (this.skPromjene().length) { upd.status = "Nespremljene promjene opcija skenera su odbačene."; upd.kind = "warn"; } }
     if (nk != null && nk !== st.curK) Object.assign(upd, { missMark: false, miss: null, f: emptyForm(), src: {}, from: null, confirm: null, undo: null, cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, mx: {}, kw: null, kwq: "", extras: {}, slot: 1, crop: false, noIsbn: false, tried: false, kq: {field:"", q:"", idx:0}, locks: {kol: true, stanje: true} });
     this.setState(upd);
@@ -1304,7 +1387,8 @@ class Component extends DCLogic {
     else { this.setState({ kq: {field:"", q:"", idx:0} }); this.focus("opis"); }
   }
   renderVals(){
-    var self = this; var st = this.state; var f = st.f; var src = st.src;
+    var self = this; var st = this.state;
+    if (st.indeksi && this._ixPrim !== st.indeksi) { primijeniIndekse(st.indeksi); this._ixPrim = st.indeksi; } var f = st.f; var src = st.src;
     var K = this.kalk(); var kSum = K ? sumOf(K.items) : "0,00";
     var errs = this.errors(); var bad = {};
     (st.tried ? errs : errs.filter(function(x){ return x.k !== "prod" && x.k !== "naslov"; })).forEach(function(x){ bad[x.k] = true; });
@@ -1331,7 +1415,7 @@ class Component extends DCLogic {
     var kindCls = {ok:"st-ok", err:"st-err", info:"st-info", warn:"st-warn"};
     var statusText = st.status;
     var statusKind = st.kind;
-    if (!statusText) { statusText = st.view === "skener" ? "Postavke skenera za ovo računalo. Promjene vrijede tek kad ih spremite i potvrdite." : st.view === "popis" ? "Odaberite kalkulaciju ili otvorite novu (+ Nova kalkulacija)." : (st.view === "kalk" ? "Popis artikala ove kalkulacije, zadnji upisani na vrhu." : "Upišite naslov (pretraga nakon 3 slova). Ako ga nema u bazi, Tab na ISBN, skenirajte i Enter."); statusKind = "info"; }
+    if (!statusText) { statusText = st.view === "indeksi" ? "Indeksirani podaci: pregled, ispravak, spajanje duplikata, dodavanje i brisanje. Ispravak vrijedi za sve artikle." : st.view === "skener" ? "Postavke skenera za ovo računalo. Promjene vrijede tek kad ih spremite i potvrdite." : st.view === "popis" ? "Odaberite kalkulaciju ili otvorite novu (+ Nova kalkulacija)." : (st.view === "kalk" ? "Popis artikala ove kalkulacije, zadnji upisani na vrhu." : "Upišite naslov (pretraga nakon 3 slova). Ako ga nema u bazi, Tab na ISBN, skenirajte i Enter."); statusKind = "info"; }
     if (digits(f.isbn).length >= 10 && !isbnValid(f.isbn) && !s.open && st.kind !== "err") { statusText = "Upozorenje: kontrolna znamenka ISBN-a " + f.isbn + " ne odgovara. Provjerite ga na knjizi (kod starijih izdanja moguća je tiskarska greška). " + (st.status || ""); statusKind = "warn"; }
     return {
       yes: true, f: f, on: on, cls: cls, lab: lab, lk: lk, ti: ti,
@@ -1437,6 +1521,12 @@ class Component extends DCLogic {
           else if (e.key === "Escape") { e.preventDefault(); self.setState({ confirm: null }); self.focus("prod"); }
           return;
         }
+        if (self.state.view === "indeksi" && self.state.ixPotvrda && !e.defaultPrevented) {
+          if (e.key === "Enter") { e.preventDefault(); self.ixPotvrdi(); }
+          else if (e.key === "Escape") { e.preventDefault(); self.setState({ ixPotvrda: null }); }
+          return;
+        }
+        if (self.state.view === "indeksi" && e.key === "Escape" && (self.state.ixSpoji || self.state.ixEdit)) { e.preventDefault(); self.setState({ ixSpoji: null, ixEdit: null, status: "Odustali ste.", kind: "info" }); return; }
         if (self.state.view === "skener" && self.state.skPotvrda) {
           if (e.key === "Enter") { e.preventDefault(); self.skPotvrdi(); }
           else if (e.key === "Escape") { e.preventDefault(); self.setState({ skPotvrda: false }); }
@@ -1459,7 +1549,7 @@ class Component extends DCLogic {
       confirmNo: function(){ self.setState({ confirm: null }); self.focus("prod"); },
       save: function(){ self.save(); },
       vPopis: st.view === "popis", vKalk: st.view === "kalk", vUpis: st.view === "upis",
-      viewTitle: st.view === "skener" ? "Opcije skenera" : st.view === "popis" ? "Unos knjiga" : (K ? (K.naziv || ("Kalkulacija br. " + K.id)) : "Kalkulacija"),
+      viewTitle: st.view === "indeksi" ? "Indeksi" : st.view === "skener" ? "Opcije skenera" : st.view === "popis" ? "Unos knjiga" : (K ? (K.naziv || ("Kalkulacija br. " + K.id)) : "Kalkulacija"),
       hasKalk: !!K && st.view !== "popis", kBroj: K ? K.id : "",
       upSum: K ? ("Kalkulacija " + K.id + " · " + K.items.length + " art. · " + kSum + " €") : "",
       upDob: K ? K.dob : "Građani", dobLocked: !!(K && (!K.mine || K.status !== "Otvorena")), dobHint: "Dobavljač vrijedi za sve artikle ove kalkulacije i mijenja se dok je otvorena",
@@ -1470,7 +1560,7 @@ class Component extends DCLogic {
       tabKalkCls: "tab" + (st.view === "kalk" ? " on" : ""), tabUpisCls: "tab" + (st.view === "upis" ? " on" : ""),
       goPopis: function(){ self.go("popis", null); },
       goSken: function(){ self.go("skener", null); self.osvjeziUredjaje(); },
-      navUnosCls: "nav-i" + (st.view !== "skener" ? " on" : ""), navSkenCls: "nav-i" + (st.view === "skener" ? " on" : ""),
+      navUnosCls: "nav-i" + (st.view !== "skener" && st.view !== "indeksi" ? " on" : ""), navIxCls: "nav-i" + (st.view === "indeksi" ? " on" : ""), goIx: function(){ self.go("indeksi", null); }, vIx: st.view === "indeksi", ix: self.ixVals(), navSkenCls: "nav-i" + (st.view === "skener" ? " on" : ""),
       vSken: st.view === "skener", sk: self.skenVals(),
       goKalk: function(){ self.go("kalk"); },
       goUpis: function(){ var k = self.kalk(); if (!k) return; if (!k.mine && k.status === "Otvorena") { if (self.state.view !== "kalk") self.go("kalk", k.id); self.setState({ status: "Kalkulaciju " + k.id + " vodi " + k.user + ". Za upis je najprije preuzmite gumbom Preuzmi kalkulaciju.", kind: "warn" }); return; } if (k.status !== "Otvorena") { self.setState({ status: "Kalkulacija " + k.id + " je završena. Za novi unos otvorite novu kalkulaciju.", kind: "warn" }); return; } self.go("upis"); },
@@ -1976,6 +2066,154 @@ class Component extends DCLogic {
     }, function(err){
       self.setState({ scan: null, ocr: false, status: ((err && err.message) || "Prepoznavanje teksta nije uspjelo.") + " Označite ponovo ili Esc.", kind: "warn" });
     });
+  }
+  // ---------- Indeksi (Lovro 17.12.): pregled i uređivanje indeksiranih podataka; mijenja ih svaki djelatnik ----------
+  ixPopis(tab){
+    var st = this.state, self = this, out = [];
+    if (tab === "aut") {
+      var cnt = {}, ind = {};
+      AUTORI_X.concat(st.autoriNovi || []).forEach(function(a){ cnt[a] = cnt[a] || 0; ind[a] = true; });
+      st.db.forEach(function(r){ var vid = {}; [r.autor].concat(r.osobe || []).forEach(function(a){ if (!a || vid[a]) return; vid[a] = true; cnt[a] = (cnt[a] || 0) + 1; if (!r.kalk || self.kalkDone(r.kalk)) ind[a] = true; }); });
+      Object.keys(cnt).forEach(function(a){ out.push({ key: a, naziv: a, n: cnt[a], sub: ind[a] ? "" : "novi · indeksira se kad se kalkulacija završi" }); });
+    } else if (tab === "izd") {
+      var c2 = {}, mj = {}, ind2 = {};
+      IZDAVACI.concat(st.izdNovi || []).forEach(function(x){ c2[x[0]] = c2[x[0]] || 0; ind2[x[0]] = true; if (x[1]) mj[x[0]] = x[1]; });
+      st.db.forEach(function(r){ if (!r.izdavac) return; c2[r.izdavac] = (c2[r.izdavac] || 0) + 1; if (!r.kalk || self.kalkDone(r.kalk)) ind2[r.izdavac] = true; if (r.mjesto && !mj[r.izdavac]) mj[r.izdavac] = r.mjesto; });
+      Object.keys(c2).forEach(function(a){ out.push({ key: a, naziv: a, mj: mj[a] || "", n: c2[a], sub: [mj[a] || "bez mjesta", ind2[a] ? "" : "novi · indeksira se kad se kalkulacija završi"].filter(Boolean).join(" · ") }); });
+    } else if (tab === "kat") {
+      KATS.forEach(function(c){ var full = c[0] + " " + c[1]; var ns = subsOf(c[0]).length; out.push({ key: c[0], naziv: c[1], full: full, subs: ns, n: st.db.filter(function(r){ return r.kat === full; }).length, sub: "šifra " + c[0] + " · " + ns + (ns === 1 ? " podkategorija" : " podkategorija") }); });
+    } else {
+      PODKATS.forEach(function(q){ var full = q[0] + " " + q[1]; out.push({ key: q[0], naziv: q[1], full: full, n: st.db.filter(function(r){ return r.podkat === full; }).length, sub: nocode(KATNAME[q[0].slice(0,3)] || "") + " · šifra " + q[0] }); });
+    }
+    if (tab === "aut" || tab === "izd") out.sort(function(a, b){ return a.naziv.localeCompare(b.naziv, "hr"); });
+    return out;
+  }
+  ixZamijeni(tab, staro, novo, mjNovo){
+    // Ispravak (ili spajanje) jedne vrijednosti u svim artiklima, kalkulacijama, otvorenom upisu i popisima.
+    var st = this.state; var e = this.ixPopis(tab).filter(function(x){ return x.key === staro; })[0] || {};
+    var mjSt = e.mj || "";
+    var nf = null, sf = null, npar = null;
+    if (tab === "kat") { sf = e.full; nf = staro + " " + novo; }
+    if (tab === "pod") { sf = e.full; var t = PODKATS.filter(function(q){ return q[0] === novo; })[0]; if (t) { nf = t[0] + " " + t[1]; } else { nf = staro + " " + novo; } npar = KATNAME[nf.slice(0,3)] || ""; }
+    function rec(r){
+      var x = r, d = function(k, v){ if (x === r) x = Object.assign({}, r); x[k] = v; };
+      if (tab === "aut") {
+        if (r.autor === staro) d("autor", novo);
+        if ((r.osobe || []).indexOf(staro) >= 0) d("osobe", r.osobe.map(function(o){ return o === staro ? novo : o; }).filter(function(o, i, a){ return a.indexOf(o) === i; }));
+        if ((r.suradnici || []).some(function(o){ return o.ime === staro; })) d("suradnici", r.suradnici.map(function(o){ return o.ime === staro ? Object.assign({}, o, { ime: novo }) : o; }));
+      } else if (tab === "izd") {
+        if (r.izdavac === staro) { d("izdavac", novo); if (mjNovo != null && (!r.mjesto || r.mjesto === mjSt)) d("mjesto", mjNovo); }
+      } else if (tab === "kat") { if (r.kat === sf) d("kat", nf); }
+      else { if (r.podkat === sf) { d("podkat", nf); d("kat", npar); } }
+      return x;
+    }
+    var upd = {
+      db: st.db.map(rec),
+      kalks: st.kalks.map(function(k){ var it = (k.items || []).map(rec); return it.some(function(a, i){ return a !== k.items[i]; }) ? Object.assign({}, k, { items: it }) : k; }),
+      f: rec(st.f)
+    };
+    var bezDupl = function(a){ return a.filter(function(v, i){ return a.indexOf(v) === i; }); };
+    if (tab === "aut") {
+      upd.autoriNovi = bezDupl((st.autoriNovi || []).map(function(a){ return a === staro ? novo : a; }));
+      var PA = {}; Object.keys(st.pendAut || {}).forEach(function(k){ PA[k] = bezDupl(st.pendAut[k].map(function(a){ return a === staro ? novo : a; })); }); upd.pendAut = PA;
+    }
+    if (tab === "izd") {
+      var zam = function(l){ var o = []; l.forEach(function(x){ var y = x[0] === staro ? [novo, mjNovo != null ? mjNovo : x[1]] : x; if (!o.some(function(z){ return z[0] === y[0]; })) o.push(y); }); return o; };
+      upd.izdNovi = zam(st.izdNovi || []); upd._izd = zam(IZDAVACI);
+      var PI = {}; Object.keys(st.pendIzd || {}).forEach(function(k){ PI[k] = bezDupl(st.pendIzd[k].map(function(a){ return a === staro ? novo : a; })); }); upd.pendIzd = PI;
+    }
+    return upd;
+  }
+  ixSnimi(upd, popisi, poruka){
+    var ix = { aut: AUTORI_X.slice(), izd: IZDAVACI.map(function(x){ return x.slice(); }), kat: KATS.map(function(x){ return x.slice(); }), pod: PODKATS.map(function(x){ return x.slice(); }) };
+    Object.assign(ix, popisi || {}); if (upd._izd) { ix.izd = upd._izd; delete upd._izd; }
+    this.setState(Object.assign(upd, { indeksi: ix, ixEdit: null, ixSpoji: null, ixPotvrda: null, status: poruka, kind: "ok" }));
+  }
+  ixPotvrdi(){
+    var op = this.state.ixPotvrda; if (!op) return; var tab = op.tab; var upd, pop = {};
+    var bez = function(l, k){ return l.filter(function(x){ return (Array.isArray(x) ? x[0] : x) !== k; }); };
+    if (op.tip === "obrisi") {
+      upd = {};
+      if (tab === "aut") { pop.aut = bez(AUTORI_X, op.iz); upd.autoriNovi = bez(this.state.autoriNovi || [], op.iz); }
+      if (tab === "izd") { pop.izd = bez(IZDAVACI, op.iz); upd.izdNovi = bez(this.state.izdNovi || [], op.iz); }
+      if (tab === "kat") pop.kat = bez(KATS, op.iz);
+      if (tab === "pod") pop.pod = bez(PODKATS, op.iz);
+      this.ixSnimi(upd, pop, "„" + op.naziv + "” obrisan iz indeksa."); return;
+    }
+    upd = this.ixZamijeni(tab, op.iz, op.u, op.mj);
+    if (tab === "aut") { pop.aut = AUTORI_X.map(function(a){ return a === op.iz ? op.u : a; }).filter(function(v, i, a){ return a.indexOf(v) === i; }); }
+    if (tab === "kat") pop.kat = KATS.map(function(c){ return c[0] === op.iz ? [c[0], op.u] : c; });
+    if (tab === "pod") pop.pod = op.tip === "spoji" ? bez(PODKATS, op.iz) : PODKATS.map(function(q){ return q[0] === op.iz ? [q[0], op.u] : q; });
+    this.ixSnimi(upd, pop, op.tip === "spoji" ? "„" + op.naziv + "” spojen u „" + op.uNaziv + "” (" + op.n + " art.)." : "Ispravljeno: „" + op.naziv + "” → „" + op.uNaziv + "” (" + op.n + " art.).");
+  }
+  ixSpremi(){
+    var st = this.state, ed = st.ixEdit, tab = st.ixTab || "aut"; if (!ed) return;
+    var val = String(ed.val || "").replace(/\s+/g, " ").trim(); var mj = ed.mj != null ? String(ed.mj).replace(/\s+/g, " ").trim() : null;
+    if (tab === "aut") val = fmtAutor(val);
+    if (!val) { this.setState({ status: "Upis je prazan.", kind: "warn" }); return; }
+    var lista = this.ixPopis(tab);
+    if (ed.key === "__novi") {
+      var pop = {};
+      if (tab === "kat" || tab === "pod") {
+        if (lista.some(function(x){ return norm(x.naziv) === norm(val) && (tab === "kat" || x.key.slice(0,3) === ed.kat); })) { this.setState({ status: "„" + val + "” već postoji.", kind: "warn" }); return; }
+        if (tab === "kat") { var mx = KATS.reduce(function(m, c){ return Math.max(m, Number(c[0]) || 0); }, 0); pop.kat = KATS.concat([[("00" + (mx + 1)).slice(-3), val]]); }
+        else { var pk = ed.kat || (KATS[0] || [""])[0]; var m2 = PODKATS.filter(function(q){ return q[0].slice(0,3) === pk && Number(q[0].slice(4)) < 900; }).reduce(function(m, q){ return Math.max(m, Number(q[0].slice(4))); }, 0); pop.pod = PODKATS.concat([[pk + "." + ("00" + (m2 + 1)).slice(-3), val]]).sort(function(a, b){ return a[0] < b[0] ? -1 : 1; }); }
+      } else {
+        if (lista.some(function(x){ return x.naziv === val; })) { this.setState({ status: "„" + val + "” već postoji u indeksu.", kind: "warn" }); return; }
+        if (tab === "aut") pop.aut = AUTORI_X.concat([val]); else pop.izd = IZDAVACI.map(function(x){ return x.slice(); }).concat([[val, mj || ""]]);
+      }
+      this.ixSnimi({}, pop, "Dodano u indeks: „" + val + "”."); return;
+    }
+    var e = lista.filter(function(x){ return x.key === ed.key; })[0]; if (!e) return;
+    if (val === e.naziv && (mj == null || mj === (e.mj || ""))) { this.setState({ ixEdit: null, status: "Bez promjene.", kind: "info" }); return; }
+    var post = (tab === "aut" || tab === "izd") ? lista.filter(function(x){ return x.key !== e.key && x.naziv === val; })[0] : null;
+    var mjTxt = (tab === "izd" && mj !== (e.mj || "")) ? " Mjesto: „" + (e.mj || "—") + "” → „" + (mj || "—") + "”." : "";
+    this.setState({ ixPotvrda: { tip: post ? "spoji" : "preimenuj", tab: tab, iz: e.key, u: post ? post.key : (tab === "kat" || tab === "pod" ? val : val), mj: tab === "izd" ? mj : null, naziv: e.naziv, uNaziv: val, n: e.n,
+      naslov: post ? "Spojiti s postojećim?" : "Spremiti ispravak?",
+      tekst: post ? "„" + val + "” već postoji. „" + e.naziv + "” spaja se u njega: " + e.n + " art. prelazi na „" + val + "”, a „" + e.naziv + "” nestaje iz indeksa." + mjTxt : "„" + e.naziv + "” → „" + val + "”. Ispravak vrijedi za sve artikle (" + e.n + ")." + mjTxt } });
+  }
+  ixVals(){
+    var self = this, st = this.state; if (st.view !== "indeksi") return {};
+    var tab = st.ixTab || "aut", q = norm(st.ixQ || ""), ed = st.ixEdit, sp = st.ixSpoji;
+    var sve = this.ixPopis(tab);
+    var lista = q ? sve.filter(function(x){ return norm(x.naziv).indexOf(q) >= 0 || x.key.indexOf(q) === 0; }) : sve;
+    var MAX = 300; var izvor = sp ? sve.filter(function(x){ return x.key === sp; })[0] : null;
+    var nazivi = { aut: "Autori i osobe", izd: "Izdavači", kat: "Kategorije", pod: "Podkategorije" };
+    var rows = lista.slice(0, MAX).map(function(e){
+      var edit = !!ed && ed.key === e.key;
+      return { naziv: e.naziv, sub: e.sub, n: e.n, edit: edit, view: !edit, imaMj: tab === "izd", editVal: edit ? ed.val : "", editMj: edit ? (ed.mj || "") : "",
+        cls: "ixrow" + (sp === e.key || edit ? " src" : ""),
+        akcije: !edit && !sp, moze: tab !== "kat", canDel: e.n === 0 && !(tab === "kat" && e.subs > 0), uOvu: !!sp && sp !== e.key,
+        onEdit: function(v){ self.setState({ ixEdit: Object.assign({}, self.state.ixEdit, { val: v.target.value }) }); },
+        onEditMj: function(v){ self.setState({ ixEdit: Object.assign({}, self.state.ixEdit, { mj: v.target.value }) }); },
+        onKey: function(v){ if (v.key === "Enter" && !self.state.ixPotvrda) { v.preventDefault(); self.ixSpremi(); } },
+        uredi: function(){ self.setState({ ixEdit: { key: e.key, val: e.naziv, mj: tab === "izd" ? (e.mj || "") : null }, ixSpoji: null }); setTimeout(function(){ var i = document.getElementById("ix-edit"); if (i) { i.focus(); i.select(); } }, 30); },
+        spoji: function(){ self.setState({ ixSpoji: e.key, ixEdit: null, status: "Odaberite ispravnu stavku i kliknite „U ovu”. Esc: odustani.", kind: "info" }); },
+        spojiU: function(){ var z = izvor; if (!z) return; self.setState({ ixPotvrda: { tip: "spoji", tab: tab, iz: z.key, u: e.key, mj: tab === "izd" ? (e.mj || "") : null, naziv: z.naziv, uNaziv: e.naziv, n: z.n, naslov: "Spojiti stavke?", tekst: "„" + z.naziv + "” spaja se u „" + e.naziv + "”: " + z.n + " art. prelazi na „" + e.naziv + "”, a „" + z.naziv + "” nestaje iz indeksa. Radnja se ne može poništiti." } }); },
+        obrisi: function(){ self.setState({ ixPotvrda: { tip: "obrisi", tab: tab, iz: e.key, naziv: e.naziv, naslov: "Obrisati iz indeksa?", tekst: "„" + e.naziv + "” briše se iz indeksa. Ne koristi ga nijedan artikl." } }); }
+      };
+    });
+    var novi = !!ed && ed.key === "__novi";
+    var P = st.ixPotvrda;
+    return {
+      tabs: ["aut", "izd", "kat", "pod"].map(function(t){ return { naziv: nazivi[t], cls: "ixtab" + (t === tab ? " on" : ""), on: function(){ self.setState({ ixTab: t, ixQ: "", ixEdit: null, ixSpoji: null, status: "" }); } }; }),
+      q: st.ixQ || "", onQ: function(v){ self.setState({ ixQ: v.target.value }); },
+      hNaziv: { aut: "AUTOR / OSOBA", izd: "IZDAVAČ · MJESTO", kat: "KATEGORIJA", pod: "PODKATEGORIJA · KATEGORIJA" }[tab],
+      dodajTxt: { aut: "+ Dodaj autora", izd: "+ Dodaj izdavača", kat: "+ Dodaj kategoriju", pod: "+ Dodaj podkategoriju" }[tab],
+      dodaj: function(){ var k0 = (KATS[0] || [""])[0]; self.setState({ ixEdit: { key: "__novi", val: "", mj: tab === "izd" ? "" : null, kat: k0 }, ixSpoji: null }); setTimeout(function(){ var i = document.getElementById("ix-novi"); if (i) i.focus(); }, 30); },
+      noviOn: novi, noviVal: novi ? ed.val : "", noviMj: novi ? (ed.mj || "") : "", imaMj: tab === "izd", noviKat: tab === "pod", noviKatVal: novi ? ed.kat : "",
+      noviPh: { aut: "Prezime, Ime", izd: "Naziv izdavača", kat: "Naziv kategorije", pod: "Naziv podkategorije" }[tab],
+      katOpts: KATS.map(function(c){ return { v: c[0], t: c[0] + " " + c[1] }; }),
+      onNovi: function(v){ self.setState({ ixEdit: Object.assign({}, self.state.ixEdit, { val: v.target.value }) }); },
+      onNoviMj: function(v){ self.setState({ ixEdit: Object.assign({}, self.state.ixEdit, { mj: v.target.value }) }); },
+      onNoviKat: function(v){ self.setState({ ixEdit: Object.assign({}, self.state.ixEdit, { kat: v.target.value }) }); },
+      onEditKey: function(v){ if (v.key === "Enter" && !self.state.ixPotvrda) { v.preventDefault(); self.ixSpremi(); } },
+      spremi: function(){ self.ixSpremi(); }, odustani: function(){ self.setState({ ixEdit: null }); },
+      rows: rows, spojiOn: !!izvor, spojiIz: izvor ? izvor.naziv : "",
+      podnozje: lista.length > MAX ? "Prikazano " + MAX + " od " + lista.length + ". Suzite pretragu." : lista.length + " od " + sve.length + (q ? " (pretraga)" : "") + (tab === "kat" ? " · kategorije se ne spajaju; podkategorije se mogu spojiti u kartici Podkategorije" : ""),
+      potvrda: !!P, potNaslov: P ? P.naslov : "", potTekst: P ? P.tekst : "",
+      potDa: function(){ self.ixPotvrdi(); }, potNe: function(){ self.setState({ ixPotvrda: null }); }
+    };
   }
   doScanOld(){
     var f = this.state.f;

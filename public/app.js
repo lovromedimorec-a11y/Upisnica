@@ -67,7 +67,7 @@ window.addEventListener("beforeunload", e => {
   if (tajmer || salje || red.artikli.size || red.kalkulacije.size) { posalji(); e.preventDefault(); e.returnValue = ""; }
 });
 
-const TRAJNE_POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi", "nextSku", "nextK"];
+const TRAJNE_POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi", "indeksi", "nextSku", "nextK"];
 
 function zabiljeziPromjene(prije, sada) {
   if (prije.db !== sada.db) {
@@ -198,6 +198,7 @@ function pokreniUpisnicu(ja, podaci) {
         pendIzd: podaci.postavke.pendIzd || {},
         autoriNovi: podaci.postavke.autoriNovi || [],
         izdNovi: podaci.postavke.izdNovi || [],
+        indeksi: podaci.postavke.indeksi || null,
         view: "popis", curK: null,
       });
     }

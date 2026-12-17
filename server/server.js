@@ -243,7 +243,7 @@ function postaviSesiju(res, token) {
   return { "Set-Cookie": "upisnica=" + token + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200" };
 }
 
-const POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi"];
+const POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi", "indeksi"];
 
 async function api(req, res, put) {
   const token = kolacic(req, "upisnica");
