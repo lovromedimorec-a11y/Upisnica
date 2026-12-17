@@ -1219,6 +1219,23 @@ class Component extends DCLogic {
     if (d.length < 10) { this.setState({ status: "ISBN ima " + d.length + " znamenki; treba 10 ili 13.", kind: "err" }); return; }
     var base = this.state.db.filter(function(r){ return r.isbn && digits(r.isbn) === d; });
     if (base.length) { this.setState({ sug: {open:true, field:"isbn", items: base.map(function(r){ return self.item(r, "baza"); }), idx:0, head: "Imamo u bazi"} }); return; }
+    if (typeof window !== "undefined" && window.ISBN) {
+      // Radeća aplikacija (Lovro 17.12.): vanjski izvori preko poslužitelja (Open Library, Google Books; NSK i KGZ kasnije).
+      var tok = this._isbnTok = (this._isbnTok || 0) + 1;
+      this.setState({ status: "ISBN " + d + " nije u našoj bazi. Tražim u vanjskim izvorima…", kind: "info" });
+      window.ISBN(d).then(function(o){
+        if (self._isbnTok !== tok || digits(self.state.f.isbn) !== d) return;
+        var rez = (o && o.rezultati) || []; var gr = (o && o.greske) || {};
+        var grTxt = Object.keys(gr).map(function(k){ return k + ": " + gr[k]; }).join("; ");
+        if (rez.length) { self.setState({ sug: {open:true, field:"isbn", items: rez.map(function(r, i){ return self.item(Object.assign({ c: i % 5 }, r), r.src); }), idx:0, head: "Nemamo u bazi · " + rez.length + (rez.length === 1 ? " rezultat" : " rezultata") + " u vanjskim izvorima"}, status: "Odaberite izdanje strelicama i pritisnite Enter." + (grTxt ? " (Nedostupno: " + grTxt + ")" : ""), kind: "info" }); return; }
+        self.setState({ status: "ISBN " + d + " nije pronađen ni u bazi ni u Open Libraryju i Google Booksu" + (grTxt ? " (nedostupno: " + grTxt + ")" : "") + ". Upišite podatke ručno.", kind: "info" });
+        self.focus(self.state.f.naslov ? "autor" : "naslov");
+      }, function(err){
+        if (self._isbnTok !== tok) return;
+        self.setState({ status: "Pretraga vanjskih izvora nije uspjela: " + ((err && err.message) || "greška") + ". Upišite podatke ručno.", kind: "warn" });
+      });
+      return;
+    }
     var ext = EXT.filter(function(r){ return digits(r.isbn) === d; });
     if (ext.length) { this.setState({ sug: {open:true, field:"isbn", items: ext.map(function(r){ return self.item(r, r.src); }), idx:0, head: "Nemamo u bazi · pronađeno u vanjskom izvoru"} }); return; }
     this.setState({ status: "Nije pronađeno u bazi, NSK-u, KGZ-u, Google Booksu ni Open Libraryju. Upišite podatke ručno.", kind: "info" });
@@ -1240,7 +1257,12 @@ class Component extends DCLogic {
     var msg = it.source === "baza" ? ("Učitano iz baze: " + r.sku + " " + r.naslov + " (na zalihi " + r.kol + "). Bez promjena Ctrl+Enter samo povećava količinu.") : ("Preuzeto iz " + it.source + "." + (missing.length ? " Nedostaje: " + missing.join(", ") + "." : ""));
     var st0 = this.state; var undo = { f: Object.assign({}, st0.f), src: Object.assign({}, st0.src), from: st0.from, cover: st0.cover, noIsbn: st0.noIsbn, tried: st0.tried, naslov: r.naslov };
     this.setState({ undo: undo, f: f, src: src, from: from, sug: {open:false, field:"", items:[], idx:0}, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: it.source === "baza" ? "iz baze" : it.source}, status: msg, kind: "ok", noIsbn: false, tried: false });
-    if (it.source !== "baza" && !f.format) this.focus("format"); else this.focus("prod");
+    if (it.source !== "baza") this.focusPrazno(); else this.focus("prod");
+  }
+  focusPrazno(){
+    // Nakon preuzimanja iz vanjskog izvora kursor ide na prvu praznu (nezaključanu) kućicu redom Taba; ako su sve pune, na cijenu.
+    var self = this;
+    setTimeout(function(){ var f = self.state.f; var n = FOCUS_ORDER.filter(function(k){ return !self.isLocked(k) && f[k] !== undefined && !String(f[k] || "").trim(); })[0]; self.focus(n || "prod"); }, 0);
   }
   sugKey(e){
     var s = this.state.sug;

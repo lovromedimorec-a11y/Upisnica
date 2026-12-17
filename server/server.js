@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
+const { traziIsbn } = require("./isbn");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 
@@ -337,6 +338,10 @@ async function api(req, res, put) {
     const cm = v => { const n = Number(v); return n > 0 && n < 60 ? Math.round(n * 10) / 10 : 0; };
     try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena(), zrcalo: !!postavkeSkenera().zrcalo, vremena: postavkeSkenera().vremena || {} })); }
     catch (e) { return posalji(res, e.prekinuto ? 409 : 500, { greska: e.message, prekinuto: !!e.prekinuto }); }
+  }
+  if (req.method === "GET" && put === "/api/isbn") {
+    try { return posalji(res, 200, await traziIsbn(new URL(req.url, "http://x").searchParams.get("isbn"))); }
+    catch (e) { return posalji(res, 400, { greska: e.message }); }
   }
   if (req.method === "GET" && put === "/api/skener-uredjaji") {
     try { return posalji(res, 200, { uredjaji: await popisSkenera() }); }

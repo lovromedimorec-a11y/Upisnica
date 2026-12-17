@@ -167,6 +167,7 @@ async function pokreni() {
   const podaci = await zahtjev("/api/podaci");
   window.SKENER_POSTAVKE_POCETNE = podaci.skener; // Opcije skenera za ovo računalo (podaci/skener.json)
   window.SKENER_SPREMI = p => zahtjev("/api/skener-postavke", p);
+  window.ISBN = isbn => zahtjev("/api/isbn?isbn=" + encodeURIComponent(isbn)); // vanjski izvori po ISBN-u (poslužitelj)
   window.SKENER_UREDJAJI = () => zahtjev("/api/skener-uredjaji").then(d => d.uredjaji || []);
   pokreniUpisnicu(stanje.prijavljen, podaci);
 }
