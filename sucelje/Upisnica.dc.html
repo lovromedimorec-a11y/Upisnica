@@ -1247,33 +1247,37 @@ class Component extends DCLogic {
     if (g.godina && r.godina) { var dg = Math.abs(Number(g.godina) - Number(r.godina)); if (dg === 0) b += 5; else { raz.godina = r.godina; b += dg === 1 ? 1 : -2; } }
     if (g.izdavac && r.izdavac) { var gw = rijeci(g.izdavac), rw = rijeci(r.izdavac); if (gw.some(function(w){ return rw.indexOf(w) >= 0; })) b += 2; else raz.izdavac = r.izdavac; }
     if (g.mjesto && r.mjesto && norm(g.mjesto) !== norm(r.mjesto)) raz.mjesto = r.mjesto;
+    if (g.uvez && r.oblik) { if (g.uvez === r.oblik) b += 2; else raz.uvez = r.oblik; }
     if (num(g.str) && num(r.str)) { var ds = Math.abs(num(g.str) - num(r.str)); if (ds <= Math.max(4, num(g.str) * 0.05)) b += 1; else raz.str = r.str; }
     return { b: b, raz: raz };
   }
   traziIsbnIzPodataka(){
     var self = this, g = this.state.f;
     if (!String(g.naslov || "").trim()) { this.setState({ status: "Za traženje ISBN-a upišite barem naslov (i po mogućnosti autora, izdavača i godinu).", kind: "info" }); return; }
-    var NAZ = { naslov: "naslov", autor: "autor", izdavac: "izdavač", mjesto: "mjesto", godina: "god.", str: "str." };
+    var NAZ = { naslov: "naslov", autor: "autor", izdavac: "izdavač", mjesto: "mjesto", godina: "god.", str: "str.", uvez: "uvez" };
     var prikazi = function(kand, greske){
       var g1 = self.state.f;
+      var eN = kand.filter(function(r){ return r.eknjiga; }).length; // e-knjige se ne nude (Lovro 17.12.)
+      kand = kand.filter(function(r){ return !r.eknjiga; });
+      var eTxt = eN ? " · skriven" + (eN === 1 ? "a 1 e-knjiga" : (eN < 5 ? "e " + eN + " e-knjige" : "o " + eN + " e-knjiga")) : "";
       var oc = kand.map(function(r){ var o = self.usporediIzdanje(g1, r); return o ? { r: r, b: o.b, raz: o.raz } : null; }).filter(Boolean);
       oc.sort(function(x, y){ return y.b - x.b || Object.keys(x.raz).length - Object.keys(y.raz).length; });
       oc = oc.slice(0, 15);
       var grTxt = Object.keys(greske || {}).map(function(k){ return k + ": " + greske[k]; }).join("; ");
       if (!oc.length) {
         var y = num(g1.godina);
-        self.setState({ noIsbn: !!(y && y < 1970), status: "Nije pronađeno izdanje s ISBN-om za „" + g1.naslov + "”" + (grTxt ? " (nedostupno: " + grTxt + ")" : "") + "." + (y && y < 1970 ? " Izdanje iz " + g1.godina + ". vjerojatno nema ISBN." : " Domaća izdanja bit će pokrivena kad se spoji NSK."), kind: "info" });
+        self.setState({ noIsbn: !!(y && y < 1970), status: "Nije pronađeno tiskano izdanje s ISBN-om za „" + g1.naslov + "”" + (eN ? " (pronađene samo e-knjige: " + eN + ")" : "") + (grTxt ? " (nedostupno: " + grTxt + ")" : "") + "." + (y && y < 1970 ? " Izdanje iz " + g1.godina + ". vjerojatno nema ISBN." : " Domaća izdanja bit će pokrivena kad se spoji NSK."), kind: "info" });
         return;
       }
       var items = oc.map(function(o, i){
         var r = o.r, rk = Object.keys(o.raz);
         return { r: r, source: r.src, isbnSamo: true, raz: o.raz, naslov: r.naslov, ini: initials(r.autor), c: i % 5, img: sliciaNaslovnice(r, r.src),
-          line2: [r.autor, r.izdavac, r.mjesto, r.godina, r.str ? r.str + " str." : ""].filter(Boolean).join(" · "),
+          line2: [r.autor, r.izdavac, r.mjesto, r.godina, r.str ? r.str + " str." : "", r.oblik].filter(Boolean).join(" · "),
           line3: "ISBN " + r.isbn,
           razTxt: rk.length ? "≠ " + rk.map(function(k){ return NAZ[k] + " " + o.raz[k]; }).join(" · ") : "✓ poklapa se s upisom",
           tag: r.src };
       });
-      self.setState({ sug: { open: true, field: "isbn", items: items, idx: 0, head: oc.length + (oc.length === 1 ? " izdanje" : " izdanja") + " · najbolje poklapanje prvo · upisuje se samo ISBN" }, status: "Odaberite izdanje; narančasto su podaci koji se razlikuju od vašeg upisa." + (grTxt ? " (Nedostupno: " + grTxt + ")" : ""), kind: "info" });
+      self.setState({ sug: { open: true, field: "isbn", items: items, idx: 0, head: oc.length + (oc.length === 1 ? " izdanje" : " izdanja") + eTxt + " · najbolje poklapanje prvo · upisuje se samo ISBN" }, status: "Odaberite izdanje; narančasto su podaci koji se razlikuju od vašeg upisa." + (grTxt ? " (Nedostupno: " + grTxt + ")" : ""), kind: "info" });
       self.focus("isbn");
     };
     if (typeof window !== "undefined" && window.ISBN_TRAZI) {

@@ -97,6 +97,17 @@ const glavniNaslov = t => String(t || "").split(/\s[-–—]\s|:|\s\/\s|\./)[0].
 const prezime = a => String(a || "").split(",")[0].trim();
 const spremnikT = new Map();
 
+// Oblik izdanja (Lovro 17.12., opcija A): e-knjige se skrivaju iz ponude, tvrdi/meki uvez boduje se prema kućici Uvez.
+// E-knjiga je sigurna kad je izvor tako označi (eBook, Electronic resource, OverDrive) ili kad ISBN nosi oznaku
+// distributera e-knjiga (978-1-281/282/283 Ingram MyiLibrary, 978-0-585 netLibrary).
+const E_PREFIKSI = ["9781281", "9781282", "9781283", "9780585"];
+function oblikIzdanja(format) {
+  const f = String(format || "").toLowerCase();
+  if (/e-?book|electronic|digital|online|kindle|epub|audio|cd-rom/.test(f)) return "e";
+  if (/hard|cloth|tvrd|gebunden|relié|rilegato/.test(f)) return "Tvrdi";
+  if (/paper|soft|mass market|broš|broch|taschenbuch|meki/.test(f)) return "Meki";
+  return "";
+}
 function izdanjeOL(e, rad) {
   const isbn = (e.isbn_13 || [])[0] || (e.isbn_10 || [])[0] || (e.isbn || []).filter(x => x.length === 13)[0] || (e.isbn || [])[0] || "";
   return {
@@ -107,6 +118,7 @@ function izdanjeOL(e, rad) {
     mjesto: (e.publish_places || e.publish_place || [])[0] || "",
     godina: godina([].concat(e.publish_date || "").join(" ")),
     str: e.number_of_pages ? String(e.number_of_pages) : (e.number_of_pages_median ? String(e.number_of_pages_median) : ""),
+    oblik: oblikIzdanja(e.physical_format), eknjiga: oblikIzdanja(e.physical_format) === "e" || !!((e.identifiers || {}).overdrive),
   };
 }
 
@@ -135,7 +147,7 @@ async function googleBooksTrazi(q) {
   return (d.items || []).map(it => {
     const v = it.volumeInfo || {}; const id = v.industryIdentifiers || [];
     const isbn = ((id.find(x => x.type === "ISBN_13") || id.find(x => x.type === "ISBN_10")) || {}).identifier || "";
-    return { src: "Google Books", isbn, naslov: [v.title, v.subtitle].filter(Boolean).join(": "), autor: prezimeIme((v.authors || [])[0]), izdavac: v.publisher || "", mjesto: "", godina: godina(v.publishedDate), str: v.pageCount ? String(v.pageCount) : "" };
+    return { src: "Google Books", isbn, naslov: [v.title, v.subtitle].filter(Boolean).join(": "), autor: prezimeIme((v.authors || [])[0]), izdavac: v.publisher || "", mjesto: "", godina: godina(v.publishedDate), str: v.pageCount ? String(v.pageCount) : "", oblik: "", eknjiga: false };
   });
 }
 
@@ -164,8 +176,10 @@ async function traziIzdanja(q) {
     const d = isbn13(r.isbn); if (!d) return;
     const x = poIsbn.get(d);
     if (!x) { const n = Object.assign({}, r, { isbn: d }); poIsbn.set(d, n); rezultati.push(n); return; }
-    ["naslov", "autor", "izdavac", "mjesto", "godina", "str"].forEach(k => { if (!x[k] && r[k]) x[k] = r[k]; });
+    ["naslov", "autor", "izdavac", "mjesto", "godina", "str", "oblik"].forEach(k => { if (!x[k] && r[k]) x[k] = r[k]; });
+    if (r.eknjiga) x.eknjiga = true;
   });
+  rezultati.forEach(r => { if (E_PREFIKSI.some(p => r.isbn.startsWith(p))) r.eknjiga = true; if (r.oblik === "e") { r.eknjiga = true; r.oblik = ""; } });
   const rez = { rezultati: rezultati.slice(0, 300), greske };
   if (!Object.keys(greske).length) spremnikT.set(kljucS, { vrijeme: Date.now(), rez });
   return rez;
