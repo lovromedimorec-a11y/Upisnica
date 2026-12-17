@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
-const { traziIsbn, preuzmiNaslovnicu } = require("./isbn");
+const { traziIsbn, traziIzdanja, preuzmiNaslovnicu } = require("./isbn");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 
@@ -345,6 +345,11 @@ async function api(req, res, put) {
   }
   if (req.method === "GET" && put === "/api/isbn") {
     try { return posalji(res, 200, await traziIsbn(new URL(req.url, "http://x").searchParams.get("isbn"))); }
+    catch (e) { return posalji(res, 400, { greska: e.message }); }
+  }
+  if (req.method === "GET" && put === "/api/isbn-trazi") {
+    const sp = new URL(req.url, "http://x").searchParams;
+    try { return posalji(res, 200, await traziIzdanja({ naslov: sp.get("naslov"), autor: sp.get("autor"), godina: sp.get("godina") })); }
     catch (e) { return posalji(res, 400, { greska: e.message }); }
   }
   if (req.method === "GET" && put === "/api/skener-uredjaji") {

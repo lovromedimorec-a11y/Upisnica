@@ -19,6 +19,8 @@ a{color:var(--k18)}a:hover{color:var(--k19)}
 .in.ok{border-color:#22c55e;background:rgba(34,197,94,.12)}
 .in.ok:focus{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.3)}
 .in.auto{border-color:#2aa79a;background:var(--k30)}
+.in.raz,.in.raz:focus{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #f59e0b}
+.sg-raz{font-size:11.5px;color:#f59e0b;margin-top:1px}
 .in.auto:focus{border-color:var(--k31);box-shadow:0 0 0 3px rgba(94,234,212,.3)}
 .in.warn{border-color:#f59e0b;background:var(--k37)}
 .in.warn::placeholder{color:var(--k38)}
@@ -268,7 +270,7 @@ body:has(.root.lt){background:#f5f3ee}
 
           <div style="grid-column: span 3; position: relative;">
             <label class="lab" for="f-naslov">Naslov</label>
-            <input id="f-naslov" class="{{ cls.naslov }}" ref="{{ refNaslov }}" value="{{ f.naslov }}" onChange="{{ on.naslov }}" onKeyDown="{{ onNaslovKey }}" onBlur="{{ closeSug }}" autoComplete="off">
+            <input id="f-naslov" class="{{ cls.naslov }}" title="{{ tt.naslov }}" ref="{{ refNaslov }}" value="{{ f.naslov }}" onChange="{{ on.naslov }}" onKeyDown="{{ onNaslovKey }}" onBlur="{{ closeSug }}" autoComplete="off">
             <sc-if value="{{ naslovSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Artikli istog naslova" style="width: 100%;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
@@ -294,6 +296,7 @@ body:has(.root.lt){background:#f5f3ee}
                       <span class="sg-t" style="display: block;">{{ it.naslov }}</span>
                       <span class="sg-s" style="display: block;">{{ it.line2 }}</span>
                       <span class="sg-s" style="display: block;">{{ it.line3 }}</span>
+                      <span class="sg-raz" style="display: block;">{{ it.razTxt }}</span>
                     </span>
                     <span class="{{ it.tagCls }}">{{ it.tag }}</span>
                   </button>
@@ -305,7 +308,7 @@ body:has(.root.lt){background:#f5f3ee}
           <div style="grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .7fr) 76px; gap: 12px;">
             <div style="position: relative;">
               <label class="{{ lab.autor }}" onClick="{{ lk.autor }}" title="Klik na naziv: zaključaj ili otključaj kućicu za sljedeće knjige">Autor (Prezime, Ime)</label>
-              <input id="f-autor" class="{{ cls.autor }}" tabIndex="{{ ti.autor }}" value="{{ f.autor }}" onChange="{{ on.autor }}" onKeyDown="{{ onAutorKey }}" onBlur="{{ closeSug }}" autoComplete="off">
+              <input id="f-autor" class="{{ cls.autor }}" title="{{ tt.autor }}" tabIndex="{{ ti.autor }}" value="{{ f.autor }}" onChange="{{ on.autor }}" onKeyDown="{{ onAutorKey }}" onBlur="{{ closeSug }}" autoComplete="off">
               <sc-if value="{{ autorSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Autori" style="width: 100%; min-width: 280px;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
@@ -316,7 +319,7 @@ body:has(.root.lt){background:#f5f3ee}
             </div>
             <div style="position: relative;">
               <label class="{{ lab.izdavac }}" onClick="{{ lk.izdavac }}" title="Klik na naziv: zaključaj ili otključaj kućicu za sljedeće knjige">Izdavač</label>
-              <input id="f-izdavac" class="{{ cls.izdavac }}" tabIndex="{{ ti.izdavac }}" value="{{ f.izdavac }}" onChange="{{ on.izdavac }}" onKeyDown="{{ onAutorKey }}" onBlur="{{ closeSug }}" autoComplete="off">
+              <input id="f-izdavac" class="{{ cls.izdavac }}" title="{{ tt.izdavac }}" tabIndex="{{ ti.izdavac }}" value="{{ f.izdavac }}" onChange="{{ on.izdavac }}" onKeyDown="{{ onAutorKey }}" onBlur="{{ closeSug }}" autoComplete="off">
               <sc-if value="{{ izdSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Izdavači" style="width: 100%; min-width: 280px;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
@@ -327,17 +330,17 @@ body:has(.root.lt){background:#f5f3ee}
             </div>
             <div>
               <label class="lab" for="f-mjesto">Mjesto</label>
-              <input id="f-mjesto" class="{{ cls.mjesto }}" tabIndex="-1" value="{{ f.mjesto }}" onChange="{{ on.mjesto }}" placeholder="iz izdavača" autoComplete="off">
+              <input id="f-mjesto" class="{{ cls.mjesto }}" title="{{ tt.mjesto }}" tabIndex="-1" value="{{ f.mjesto }}" onChange="{{ on.mjesto }}" placeholder="iz izdavača" autoComplete="off">
             </div>
             <div>
               <label class="{{ lab.godina }}" onClick="{{ lk.godina }}" title="Klik na naziv: zaključaj ili otključaj kućicu za sljedeće knjige">Godina</label>
-              <input id="f-godina" class="{{ cls.godina }}" tabIndex="{{ ti.godina }}" inputMode="numeric" maxLength="4" value="{{ f.godina }}" onChange="{{ on.godina }}" autoComplete="off">
+              <input id="f-godina" class="{{ cls.godina }}" title="{{ tt.godina }}" tabIndex="{{ ti.godina }}" inputMode="numeric" maxLength="4" value="{{ f.godina }}" onChange="{{ on.godina }}" autoComplete="off">
             </div>
           </div>
           <div style="grid-column: 1 / -1; display: grid; grid-template-columns: 76px 84px 84px 84px 70px minmax(0, 1fr) 150px; gap: 12px;">
             <div>
               <label class="lab" for="f-str">Str.</label>
-              <input id="f-str" class="{{ cls.str }}" inputMode="numeric" maxLength="4" value="{{ f.str }}" onChange="{{ on.str }}" autoComplete="off">
+              <input id="f-str" class="{{ cls.str }}" title="{{ tt.str }}" inputMode="numeric" maxLength="4" value="{{ f.str }}" onChange="{{ on.str }}" autoComplete="off">
             </div>
             <div>
               <label class="{{ lab.uvez }}" onClick="{{ lk.uvez }}" title="Klik na naziv: zaključaj ili otključaj kućicu za sljedeće knjige">Uvez</label>
@@ -1106,6 +1109,7 @@ class Component extends DCLogic {
     if (k === "stanje") { var ps = String(f.stanje || ""); var vs = String(v); if (!vs || (vs.length < ps.length && ps.indexOf(vs) === 0)) v = ""; else { var ch = vs.charAt(vs.length - 1).toLowerCase(); v = ch === "n" ? "N" : ch === "k" ? "KN" : ch === "v" ? "VD" : ch === "d" ? "D" : ps; } }
     if (k === "uvez") { var prev = String(f.uvez || ""); var vu = String(v).trim(); if (!vu || (vu.length < prev.length && prev.indexOf(vu) === 0)) v = ""; else { var c = (vu.length > prev.length && vu.indexOf(prev) === 0 ? vu.charAt(vu.length - 1) : vu.charAt(0)).toLowerCase(); v = c === "m" ? "Meki" : c === "t" ? "Tvrdi" : prev; } }
     f[k] = v; src[k] = "human";
+    if (this.state.razlike && this.state.razlike.polja[k] != null) { var rp = Object.assign({}, this.state.razlike.polja); delete rp[k]; extra.razlike = Object.assign({}, this.state.razlike, { polja: rp }); } // ispravljena/potvrđena kućica gubi oznaku razlike
     if (k === "izdavac") { var m = MJESTA[String(v).trim().toLowerCase()]; if (m) { f.mjesto = m; src.mjesto = "auto"; } }
     if (k === "podkat" && PODKAT_PARENT[v]) { f.kat = PODKAT_PARENT[v]; src.kat = "human"; }
     if (k === "kat" && f.podkat && PODKAT_PARENT[f.podkat] !== v) { f.podkat = ""; src.podkat = "human"; }
@@ -1220,6 +1224,60 @@ class Component extends DCLogic {
     items.push({ action: "ext", r: null, source: "akcija", naslov: "Traži u NSK, KGZ i vanjskim bazama →", ini: "⌕", line2: "Pretraga po naslovu" + (this.state.f.autor ? " i autoru" : " (upišite i autora za točniji popis)"), line3: "Domaći naslovi: NSK i KGZ · engleski: Google Books i Open Library · ništa se ne upisuje bez Entera", tag: "vanjske baze", c: 0 });
     return {open:true, field:"naslov", q: q, items: items, idx:0, head: hits.length ? (hits.length + (hits.length === 1 ? " artikl" : " artikala") + " u bazi") : "Nema u bazi"};
   }
+  usporediIzdanje(g, r){
+    // Bodovanje kandidata za obrnutu pretragu ISBN-a (Lovro 17.12.): godina najviše, zatim naslov, izdavač, autor, stranice.
+    var glavni = function(t){ return norm(String(t || "").split(/\s[-–—]\s|:|\s\/\s|\.\s/)[0]).replace(/[^a-z0-9]+/g, " ").trim(); };
+    var rijeci = function(t){ return norm(t).replace(/[^a-z0-9]+/g, " ").split(" ").filter(function(w){ return w.length > 2 && ["d.o.o","doo","izdavacka","naklada","nakladni","zavod","kuca","publishing","publishers","press","books","limited","ltd","inc","the"].indexOf(w) < 0; }); };
+    var b = 0, raz = {};
+    var gn = glavni(g.naslov), rn = glavni(r.naslov);
+    if (!gn || !rn) return null;
+    if (gn === rn) b += 4; else if (rn.indexOf(gn) === 0 || gn.indexOf(rn) === 0) { b += 2; } else if (rn.indexOf(gn) >= 0 || gn.indexOf(rn) >= 0) { b += 1; } else return null;
+    if (norm(g.naslov).replace(/[^a-z0-9]+/g, " ").trim() !== norm(r.naslov).replace(/[^a-z0-9]+/g, " ").trim() && gn !== norm(r.naslov).replace(/[^a-z0-9]+/g, " ").trim()) raz.naslov = r.naslov;
+    var gp = norm(String(g.autor || "").split(",")[0]).trim(), rp = norm(String(r.autor || "").split(",")[0]).trim();
+    if (gp && rp) { if (gp === rp) b += 2; else raz.autor = r.autor; }
+    if (g.godina && r.godina) { var dg = Math.abs(Number(g.godina) - Number(r.godina)); if (dg === 0) b += 5; else { raz.godina = r.godina; b += dg === 1 ? 1 : -2; } }
+    if (g.izdavac && r.izdavac) { var gw = rijeci(g.izdavac), rw = rijeci(r.izdavac); if (gw.some(function(w){ return rw.indexOf(w) >= 0; })) b += 2; else raz.izdavac = r.izdavac; }
+    if (g.mjesto && r.mjesto && norm(g.mjesto) !== norm(r.mjesto)) raz.mjesto = r.mjesto;
+    if (num(g.str) && num(r.str)) { var ds = Math.abs(num(g.str) - num(r.str)); if (ds <= Math.max(4, num(g.str) * 0.05)) b += 1; else raz.str = r.str; }
+    return { b: b, raz: raz };
+  }
+  traziIsbnIzPodataka(){
+    var self = this, g = this.state.f;
+    if (!String(g.naslov || "").trim()) { this.setState({ status: "Za traženje ISBN-a upišite barem naslov (i po mogućnosti autora, izdavača i godinu).", kind: "info" }); return; }
+    var NAZ = { naslov: "naslov", autor: "autor", izdavac: "izdavač", mjesto: "mjesto", godina: "god.", str: "str." };
+    var prikazi = function(kand, greske){
+      var g1 = self.state.f;
+      var oc = kand.map(function(r){ var o = self.usporediIzdanje(g1, r); return o ? { r: r, b: o.b, raz: o.raz } : null; }).filter(Boolean);
+      oc.sort(function(x, y){ return y.b - x.b || Object.keys(x.raz).length - Object.keys(y.raz).length; });
+      oc = oc.slice(0, 15);
+      var grTxt = Object.keys(greske || {}).map(function(k){ return k + ": " + greske[k]; }).join("; ");
+      if (!oc.length) {
+        var y = num(g1.godina);
+        self.setState({ noIsbn: !!(y && y < 1970), status: "Nije pronađeno izdanje s ISBN-om za „" + g1.naslov + "”" + (grTxt ? " (nedostupno: " + grTxt + ")" : "") + "." + (y && y < 1970 ? " Izdanje iz " + g1.godina + ". vjerojatno nema ISBN." : " Domaća izdanja bit će pokrivena kad se spoji NSK."), kind: "info" });
+        return;
+      }
+      var items = oc.map(function(o, i){
+        var r = o.r, rk = Object.keys(o.raz);
+        return { r: r, source: r.src, isbnSamo: true, raz: o.raz, naslov: r.naslov, ini: initials(r.autor), c: i % 5,
+          line2: [r.autor, r.izdavac, r.mjesto, r.godina, r.str ? r.str + " str." : ""].filter(Boolean).join(" · "),
+          line3: "ISBN " + r.isbn,
+          razTxt: rk.length ? "≠ " + rk.map(function(k){ return NAZ[k] + " " + o.raz[k]; }).join(" · ") : "✓ poklapa se s upisom",
+          tag: r.src };
+      });
+      self.setState({ sug: { open: true, field: "isbn", items: items, idx: 0, head: oc.length + (oc.length === 1 ? " izdanje" : " izdanja") + " · najbolje poklapanje prvo · upisuje se samo ISBN" }, status: "Odaberite izdanje; narančasto su podaci koji se razlikuju od vašeg upisa." + (grTxt ? " (Nedostupno: " + grTxt + ")" : ""), kind: "info" });
+      self.focus("isbn");
+    };
+    if (typeof window !== "undefined" && window.ISBN_TRAZI) {
+      var tok = this._trTok = (this._trTok || 0) + 1;
+      this.setState({ status: "Tražim ISBN za „" + g.naslov + "” u Open Libraryju i Google Booksu…", kind: "info" });
+      window.ISBN_TRAZI({ naslov: g.naslov, autor: g.autor, godina: g.godina }).then(function(o){
+        if (self._trTok !== tok || self.state.f.isbn) return;
+        prikazi((o && o.rezultati) || [], (o && o.greske) || {});
+      }, function(err){ if (self._trTok === tok) self.setState({ status: "Traženje ISBN-a nije uspjelo: " + ((err && err.message) || "greška") + ".", kind: "warn" }); });
+      return;
+    }
+    prikazi(EXT.filter(function(r){ return r.isbn; }), {}); // skica: simulirani vanjski izvori
+  }
   isbnLookup(){
     var d = digits(this.state.f.isbn); var self = this;
     if (d.length < 10) { this.setState({ status: "ISBN ima " + d.length + " znamenki; treba 10 ili 13.", kind: "err" }); return; }
@@ -1252,6 +1310,13 @@ class Component extends DCLogic {
     if (this.state.sug.field === "izdavac") { this.pickIzd(i); return; }
     var it = this.state.sug.items[i]; if (!it) return;
     if (it.action === "ext") { this.extTitle(); return; }
+    if (it.isbnSamo) {
+      // Obrnuta pretraga (Lovro 17.12.): upisuje se samo ISBN; naši podaci ostaju, razlike se označe narančasto.
+      var nr = Object.keys(it.raz).length;
+      this.setState({ f: Object.assign({}, this.state.f, { isbn: it.r.isbn }), src: Object.assign({}, this.state.src, { isbn: "auto" }), razlike: { isbn: it.r.isbn, src: it.source, polja: it.raz }, noIsbn: false, sug: {open:false, field:"", items:[], idx:0},
+        status: "ISBN " + it.r.isbn + " upisan iz " + it.source + ". Ostali podaci nisu mijenjani." + (nr ? " Razlike (" + nr + ") su označene narančasto; prijeđite mišem preko kućice za vrijednost iz izvora." : " Svi upisani podaci se poklapaju."), kind: "ok" });
+      this.focusPrazno(); return;
+    }
     var r = it.r; var f = emptyForm(); var src = {};
     BIB.forEach(function(k){ if (r[k]) { f[k] = r[k]; src[k] = "auto"; } });
     if (!f.isbn && this.state.f.isbn) f.isbn = this.state.f.isbn;
@@ -1442,6 +1507,8 @@ class Component extends DCLogic {
       on[k] = function(e){ self.setField(k, e.target.value); };
       cls[k] = "in" + (src[k] === "auto" ? " auto" : "") + (bad[k] ? " bad" : "") + (self.isLocked(k) ? " lck" : "");
     });
+    var tt = {}; BIB.forEach(function(k){ tt[k] = ""; });
+    var RZ = st.razlike; if (RZ && digits(f.isbn) === RZ.isbn) Object.keys(RZ.polja).forEach(function(k){ if (cls[k]) { cls[k] += " raz"; tt[k] = "Razlika: " + RZ.src + " ima „" + RZ.polja[k] + "”. Ako treba, ispravite kućicu; čim je promijenite, oznaka nestaje."; } });
     if (st.missMark) self.missing().forEach(function(k){ if (k === "kol") return; if (cls[k] && cls[k].indexOf(" bad") < 0) cls[k] += " bad"; });
     var lab = {}, lk = {}, ti = {};
     ["autor","izdavac","godina","uvez","format","stanje","kol","prod","kat","podkat"].forEach(function(k){ var on1 = self.isLocked(k); lab[k] = "lab lk" + (on1 ? " on" : ""); lk[k] = function(e){ if (e && e.preventDefault) e.preventDefault(); self.toggleLock(k); }; ti[k] = on1 ? "-1" : "0"; });
@@ -1463,7 +1530,7 @@ class Component extends DCLogic {
     if (!statusText) { statusText = st.view === "indeksi" ? "Indeksirani podaci: pregled, ispravak, spajanje duplikata, dodavanje i brisanje. Ispravak vrijedi za sve artikle." : st.view === "skener" ? "Postavke skenera za ovo računalo. Promjene vrijede tek kad ih spremite i potvrdite." : st.view === "popis" ? "Odaberite kalkulaciju ili otvorite novu (+ Nova kalkulacija)." : (st.view === "kalk" ? "Popis artikala ove kalkulacije, zadnji upisani na vrhu." : "Upišite naslov (pretraga nakon 3 slova). Ako ga nema u bazi, Tab na ISBN, skenirajte i Enter."); statusKind = "info"; }
     if (digits(f.isbn).length >= 10 && !isbnValid(f.isbn) && !s.open && st.kind !== "err") { statusText = "Upozorenje: kontrolna znamenka ISBN-a " + f.isbn + " ne odgovara. Provjerite ga na knjizi (kod starijih izdanja moguća je tiskarska greška). " + (st.status || ""); statusKind = "warn"; }
     return {
-      yes: true, f: f, on: on, cls: cls, lab: lab, lk: lk, ti: ti,
+      yes: true, f: f, on: on, cls: cls, tt: tt, lab: lab, lk: lk, ti: ti,
       hasUndo: true, undoPick: function(){ if (self.state.undo) self.undoPick(); else self.discard(); }, undoTitle: st.undo ? ("Odbaci odabir „" + st.undo.naslov + "” i vrati kućice kakve su bile prije") : "Odbaci upisano i isprazni kućice (zaključane ostaju)",
       kc: (function(){ var out = {}; ["kat","podkat"].forEach(function(k){ var q = st.kq; var open = q.field === k && (String(q.q || "").trim().length >= 3 || !!q.forced); var list = open ? self.katList(k, q.q) : []; var idx = Math.min(q.idx, Math.max(list.length - 1, 0));
         out[k] = { val: q.field === k ? q.q : nocode(f[k]), has: !!f[k] && !open, isOpen: open, none: open && !list.length,
@@ -1491,7 +1558,7 @@ class Component extends DCLogic {
       isbnPh: st.noIsbn ? "Bez ISBN-a (provjereno)" : (f.naslov ? "Nema ISBN-a: kliknite žaruljicu" : "Samo brojevi, pa Enter"),
       isbnSugOpen: s.open && s.field === "isbn", naslovSugOpen: s.open && s.field === "naslov", autorSugOpen: s.open && s.field === "autor", izdSugOpen: s.open && s.field === "izdavac",
       sugItems: sugItems, sugHead: s.head || "",
-      closeSug: function(){ setTimeout(function(){ self.closeSug(); }, 120); },
+      closeSug: function(){ setTimeout(function(){ var ae = document.activeElement; if (ae && ae.id && ae.id === "f-" + self.state.sug.field) return; self.closeSug(); }, 120); }, // ne zatvara izbornik kućice u koju je kursor upravo prešao
       onIsbnKey: function(e){
         if (self.sugKey(e)) return;
         if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); self.isbnLookup(); }
@@ -1501,11 +1568,7 @@ class Component extends DCLogic {
       findIsbn: function(){
         var g = self.state.f;
         if (g.isbn) { self.isbnLookup(); return; }
-        if (!g.naslov) { self.setState({ status: "Za traženje ISBN-a upišite barem naslov, autora, izdavača i godinu.", kind: "info" }); return; }
-        var hit = EXT.filter(function(r){ return norm(r.naslov) === norm(g.naslov) && norm(r.autor) === norm(g.autor) && norm(r.izdavac) === norm(g.izdavac) && r.godina === g.godina; });
-        if (hit.length === 1) { var nf = Object.assign({}, g, {isbn: hit[0].isbn}); var ns = Object.assign({}, self.state.src, {isbn: "auto"}); self.setState({ f: nf, src: ns, status: "ISBN pronađen jednoznačno (" + hit[0].src + "): poklapaju se autor, izdavač i godina.", kind: "ok" }); return; }
-        var y = num(g.godina);
-        self.setState({ noIsbn: !!(y && y < 1970), status: "Nije pronađeno jednoznačno: ISBN nije upisan." + (y && y < 1970 ? " Izdanje iz " + g.godina + ". vjerojatno nema ISBN." : ""), kind: "info" });
+        self.traziIsbnIzPodataka();
       },
       aiOpis: function(){
         var g = self.state.f;
@@ -2150,7 +2213,7 @@ class Component extends DCLogic {
         if ((r.osobe || []).indexOf(staro) >= 0) d("osobe", r.osobe.map(function(o){ return o === staro ? novo : o; }).filter(function(o, i, a){ return a.indexOf(o) === i; }));
         if ((r.suradnici || []).some(function(o){ return o.ime === staro; })) d("suradnici", r.suradnici.map(function(o){ return o.ime === staro ? Object.assign({}, o, { ime: novo }) : o; }));
       } else if (tab === "izd") {
-        if (r.izdavac === staro) { d("izdavac", novo); if (mjNovo != null && !r.mjesto) d("mjesto", mjNovo); } // postojeće mjesto artikla ostaje (izdavač je mogao preseliti)
+        if (r.izdavac === staro) { d("izdavac", novo); if (mjNovo != null) d("mjesto", mjNovo); } // mjesto pripada izdavaču: vrijedi za sve njegove artikle (Lovro 17.12.)
       } else if (tab === "kat") { if (r.kat === sf) d("kat", nf); }
       else { if (r.podkat === sf) { d("podkat", nf); d("kat", npar); } }
       return x;
@@ -2215,7 +2278,7 @@ class Component extends DCLogic {
     var e = lista.filter(function(x){ return x.key === ed.key; })[0]; if (!e) return;
     if (val === e.naziv && (mj == null || mj === (e.mj || ""))) { this.setState({ ixEdit: null, status: "Bez promjene.", kind: "info" }); return; }
     var post = (tab === "aut" || tab === "izd") ? lista.filter(function(x){ return x.key !== e.key && x.naziv === val; })[0] : null;
-    var mjTxt = (tab === "izd" && mj !== (e.mj || "")) ? " Mjesto: „" + (e.mj || "—") + "” → „" + (mj || "—") + "”." : "";
+    var mjTxt = (tab === "izd" && mj !== (e.mj || "")) ? " Mjesto: „" + (e.mj || "—") + "” → „" + (mj || "—") + "” na svim artiklima izdavača (" + e.n + ")." : "";
     this.setState({ ixPotvrda: { tip: post ? "spoji" : "preimenuj", tab: tab, iz: e.key, u: post ? post.key : (tab === "kat" || tab === "pod" ? val : val), mj: tab === "izd" ? mj : null, naziv: e.naziv, uNaziv: val, n: e.n,
       naslov: post ? "Spojiti s postojećim?" : "Spremiti ispravak?",
       tekst: post ? "„" + val + "” već postoji. „" + e.naziv + "” spaja se u njega: " + e.n + " art. prelazi na „" + val + "”, a „" + e.naziv + "” nestaje iz indeksa." + mjTxt : "„" + e.naziv + "” → „" + val + "”. Ispravak vrijedi za sve artikle (" + e.n + ")." + mjTxt } });
