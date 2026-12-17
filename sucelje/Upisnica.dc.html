@@ -71,7 +71,7 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 @keyframes scCrop{from{inset:0;opacity:0}to{inset:4%;opacity:1}}
 .sc-badge{position:absolute;left:10px;top:10px;padding:6px 10px;border-radius:8px;background:rgba(11,18,34,.9);border:1px solid #2aa79a;color:var(--k32);font:600 12px/1.2 Inter,sans-serif}
 .backcov{position:absolute;inset:4%;border-radius:3px;background:#efe6d2;padding:22px 20px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px}
-.scanbox.xh{cursor:crosshair}
+.scanbox.xh{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M16 1v12M16 19v12M1 16h12M19 16h12' stroke='white' stroke-width='4' stroke-linecap='square'/><path d='M16 1v12M16 19v12M1 16h12M19 16h12' stroke='black' stroke-width='1.5'/><circle cx='16' cy='16' r='2.5' fill='%23ff2d95' stroke='white' stroke-width='1'/></svg>") 16 16,crosshair} /* dvobojni križić s ružičastim središtem: vidljiv na svakoj korici (Lovro 17.12.) */
 .scv{position:absolute;inset:0;background:#0a0a0a;transform-origin:0 0}
 .rbook{position:absolute;left:0;top:0;display:flex;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .rspine{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-right:1px solid rgba(0,0,0,.35);filter:brightness(.78)}
@@ -427,7 +427,7 @@ body:has(.root.lt){background:#f5f3ee}
             <button class="btn sq" tabIndex="-1" onClick="{{ aiOpis }}" title="Generiraj opis (AI)" aria-label="Generiraj opis (AI)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg></button>
             <button class="btn sq ocr" tabIndex="-1" onClick="{{ ocrOpis }}" title="Skeniraj stražnju koricu i prepoznaj tekst (OCR)" aria-label="OCR stražnje korice">OCR</button>
           </div>
-          <textarea id="f-opis" class="{{ cls.opis }}" style="flex: 1 1 auto; height: auto; min-height: 60px; resize: none;" value="{{ f.opis }}" onChange="{{ on.opis }}" placeholder="Opis izdavača preuzima se automatski; posvete i bilješke upisuju se ovdje"></textarea>
+          <textarea id="f-opis" class="{{ cls.opis }}" spellcheck="{{ bezPravopisa }}" style="flex: 1 1 auto; height: auto; min-height: 60px; resize: none;" value="{{ f.opis }}" onChange="{{ on.opis }}" placeholder="Opis izdavača preuzima se automatski; posvete i bilješke upisuju se ovdje"></textarea>
         </div>
 
         <div style="flex-shrink: 0; display: flex; gap: 12px; align-items: center; justify-content: flex-end;">
@@ -1593,7 +1593,7 @@ class Component extends DCLogic {
     if (!statusText) { statusText = st.view === "indeksi" ? "Indeksirani podaci: pregled, ispravak, spajanje duplikata, dodavanje i brisanje. Ispravak vrijedi za sve artikle." : st.view === "skener" ? "Postavke skenera za ovo računalo. Promjene vrijede tek kad ih spremite i potvrdite." : st.view === "popis" ? "Odaberite kalkulaciju ili otvorite novu (+ Nova kalkulacija)." : (st.view === "kalk" ? "Popis artikala ove kalkulacije, zadnji upisani na vrhu." : "Upišite naslov (pretraga nakon 3 slova). Ako ga nema u bazi, Tab na ISBN, skenirajte i Enter."); statusKind = "info"; }
     if (digits(f.isbn).length >= 10 && !isbnValid(f.isbn) && !s.open && st.kind !== "err") { statusText = "Upozorenje: kontrolna znamenka ISBN-a " + f.isbn + " ne odgovara. Provjerite ga na knjizi (kod starijih izdanja moguća je tiskarska greška). " + (st.status || ""); statusKind = "warn"; }
     return {
-      yes: true, f: f, on: on, cls: cls, tt: tt, lab: lab, lk: lk, ti: ti,
+      yes: true, bezPravopisa: false, f: f, on: on, cls: cls, tt: tt, lab: lab, lk: lk, ti: ti,
       hasUndo: true, undoPick: function(){ if (self.state.undo) self.undoPick(); else self.discard(); }, undoTitle: st.undo ? ("Odbaci odabir „" + st.undo.naslov + "” i vrati kućice kakve su bile prije") : "Odbaci upisano i isprazni kućice (zaključane ostaju)",
       kc: (function(){ var out = {}; ["kat","podkat"].forEach(function(k){ var q = st.kq; var open = q.field === k && (String(q.q || "").trim().length >= 3 || !!q.forced); var list = open ? self.katList(k, q.q) : []; var idx = Math.min(q.idx, Math.max(list.length - 1, 0));
         out[k] = { val: q.field === k ? q.q : nocode(f[k]), has: !!f[k] && !open, isOpen: open, none: open && !list.length,
