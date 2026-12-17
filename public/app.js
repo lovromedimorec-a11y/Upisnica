@@ -167,6 +167,8 @@ async function pokreni() {
   const podaci = await zahtjev("/api/podaci");
   window.SKENER_POSTAVKE_POCETNE = podaci.skener; // Opcije skenera za ovo računalo (podaci/skener.json)
   window.SKENER_SPREMI = p => zahtjev("/api/skener-postavke", p);
+  // Naslovnica iz izvora (Lovro 17.12.): poslužitelj je preuzme u skenove, a ovdje se doznaju njezine točke.
+  window.NASLOVNICA_IZVOR = async url => { const d = await zahtjev("/api/naslovnica-izvor", { url }); const i = await ucitajSliku(d.url); return { url: d.url, w: i.naturalWidth, h: i.naturalHeight }; };
   window.ISBN = isbn => zahtjev("/api/isbn?isbn=" + encodeURIComponent(isbn)); // vanjski izvori po ISBN-u (poslužitelj)
   window.SKENER_UREDJAJI = () => zahtjev("/api/skener-uredjaji").then(d => d.uredjaji || []);
   pokreniUpisnicu(stanje.prijavljen, podaci);

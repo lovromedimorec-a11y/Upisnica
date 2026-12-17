@@ -499,6 +499,9 @@ body:has(.root.lt){background:#f5f3ee}
               <div style="margin-top: auto; font: 500 11px/1 Inter, sans-serif; color: #6b5a3e;">{{ extraSrc }}</div>
             </div>
           </sc-if>
+          <sc-if value="{{ izvorNasl }}" hint-placeholder-val="{{ false }}">
+            <div class="sc-badge" style="top: auto; bottom: 10px;">Naslovnica: {{ izvorNasl }} · F2 skenira preko nje</div>
+          </sc-if>
           <sc-if value="{{ canDelSlot }}" hint-placeholder-val="{{ false }}">
             <button class="sl-x" tabIndex="-1" onClick="{{ delSlot }}" title="Obriši ovaj sken" aria-label="Obriši ovaj sken">×</button>
           </sc-if>
@@ -1258,6 +1261,18 @@ class Component extends DCLogic {
     var st0 = this.state; var undo = { f: Object.assign({}, st0.f), src: Object.assign({}, st0.src), from: st0.from, cover: st0.cover, noIsbn: st0.noIsbn, tried: st0.tried, naslov: r.naslov };
     this.setState({ undo: undo, f: f, src: src, from: from, sug: {open:false, field:"", items:[], idx:0}, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: it.source === "baza" ? "iz baze" : it.source}, status: msg, kind: "ok", noIsbn: false, tried: false });
     if (it.source !== "baza") this.focusPrazno(); else this.focus("prod");
+    if (it.source !== "baza" && r.slika && !(st0.cover && st0.cover.img)) this.naslovnicaIzvora(r);
+  }
+  naslovnicaIzvora(r){
+    // Naslovnica iz Open Libraryja kao prijedlog (Lovro 17.12.): u okviru Skener, sprema se kao sken; F2 ili klik skenira preko nje.
+    var self = this; if (typeof window === "undefined" || !window.NASLOVNICA_IZVOR) return;
+    var tok = this._nlTok = (this._nlTok || 0) + 1; var sku0 = this.state.nextSku;
+    window.NASLOVNICA_IZVOR(r.slika).then(function(o){
+      var st = self.state; if (self._nlTok !== tok || st.nextSku !== sku0 || (st.cover && st.cover.img) || st.scan) return;
+      var dpi = Math.max(o.w / SW, o.h / SH) * 2.54; // slika stane u okvir
+      var c = skenSlika({ url: o.url, w: o.w, h: o.h, dpi: dpi }, { okret: 0, zrcalo: false, kutReza: "auto" }, { izvor: r.src, naslov: r.naslov, autor: r.autor });
+      self.setState({ cover: c, cr: slikaOkvir(c), spine: null, cstart: null, cmode: null, mouse: null, status: (st.status ? st.status + " " : "") + "Naslovnica preuzeta iz " + r.src + " (prijedlog); ako ne odgovara, F2 skenira preko nje.", kind: st.kind || "ok" });
+    }, function(){ /* bez naslovnice: djelatnik skenira kao i inače */ });
   }
   focusPrazno(){
     // Nakon preuzimanja iz vanjskog izvora kursor ide na prvu praznu (nezaključanu) kućicu redom Taba; ako su sve pune, na cijenu.
@@ -1496,6 +1511,7 @@ class Component extends DCLogic {
       slotNo: st.slot || 1, hasExtra: (st.slot || 1) > 1 && !!(st.extras || {})[st.slot] && !(st.extras || {})[st.slot].raw,
       emptyExtra: (st.slot || 1) > 1 && !(st.extras || {})[st.slot] && !st.scan,
       extraTitle: ((st.extras || {})[st.slot] || {}).title || "", extraSrc: ((st.extras || {})[st.slot] || {}).src || "",
+      izvorNasl: (st.slot || 1) === 1 && st.cover && st.cover.izvor && !st.scan ? st.cover.izvor : "",
       canDelSlot: !st.scan && (st.slot === "O" ? !!st.ocrSken : (st.slot || 1) === 1 ? !!st.cover : !!(st.extras || {})[st.slot]),
       delSlot: function(e){ if (e && e.stopPropagation) e.stopPropagation(); var n = self.state.slot || 1; if (n === "O") { self.ocrZatvori("OCR zatvoren."); return; } if (n === 1) { self.setState({ cover: null, crop: false, cr: null, spine: null, cstart: null, cmode: null, status: "Naslovnica obrisana.", kind: "info" }); } else { var x = Object.assign({}, self.state.extras || {}); delete x[n]; self.setState({ extras: x, status: "Sken " + n + " obrisan.", kind: "info" }); } },
       imaOcrTab: !!st.ocrSken || (st.slot === "O" && !!st.scan), ocrTabCls: "slot ocr" + (st.slot === "O" ? " on" : ""),

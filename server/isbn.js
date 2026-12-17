@@ -47,7 +47,7 @@ async function openLibrary(isbn) {
     mjesto: ((b.publish_places || [])[0] || {}).name || "",
     godina: godina(b.publish_date),
     str: b.number_of_pages ? String(b.number_of_pages) : "",
-    opis: "", slika: (b.cover || {}).medium || "", jezik: "",
+    opis: "", slika: (b.cover || {}).large || (b.cover || {}).medium || "", jezik: "", // Open Library: naslovnice se smiju slobodno koristiti
   }];
 }
 
@@ -65,7 +65,7 @@ async function googleBooks(isbn) {
       godina: godina(v.publishedDate),
       str: v.pageCount ? String(v.pageCount) : "",
       opis: String(v.description || "").replace(/<[^>]+>/g, "").trim(),
-      slika: String(((v.imageLinks || {}).thumbnail) || "").replace(/^http:/, "https:"),
+      slika: "", // Googleovi uvjeti ne dopuštaju preuzimanje njihovih slika za vlastitu trgovinu (Lovro 17.12.: samo Open Library)
       jezik: v.language || "",
     };
   });
@@ -91,4 +91,22 @@ async function traziIsbn(isbn) {
   return rez;
 }
 
-module.exports = { traziIsbn, prezimeIme };
+// Preuzima naslovnicu iz Open Libraryja u podaci/skenovi (kao sirovi sken), samo s covers.openlibrary.org.
+async function preuzmiNaslovnicu(url, mapa) {
+  let u; try { u = new URL(String(url || "")); } catch (e) { throw new Error("Neispravna adresa naslovnice."); }
+  if (u.protocol !== "https:" || u.hostname !== "covers.openlibrary.org") throw new Error("Naslovnica se preuzima samo iz Open Libraryja.");
+  u.searchParams.set("default", "false"); // bez zamjenske slike kad naslovnice nema
+  const kontrola = new AbortController(); const t = setTimeout(() => kontrola.abort(), 12000);
+  try {
+    const r = await fetch(u, { signal: kontrola.signal, redirect: "follow", headers: { "User-Agent": "Upisnica/1.0 (unos knjiga)" } });
+    if (!r.ok) throw new Error("Open Library nema naslovnicu ove knjige.");
+    const tip = r.headers.get("content-type") || "";
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!/jpe?g/.test(tip) || buf.length < 2000 || buf.length > 10 * 1024 * 1024) throw new Error("Open Library nema upotrebljivu naslovnicu.");
+    const ime = "izvor-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+    fs.writeFileSync(path.join(mapa, ime), buf);
+    return { url: "/skenovi/" + ime };
+  } finally { clearTimeout(t); }
+}
+
+module.exports = { traziIsbn, prezimeIme, preuzmiNaslovnicu };
