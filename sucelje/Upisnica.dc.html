@@ -722,7 +722,7 @@ body:has(.root.lt){background:#f5f3ee}
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
           <sc-for list="{{ ix.tabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" tabIndex="-1" onClick="{{ t.on }}">{{ t.naziv }}</button></sc-for>
           <span style="flex: 1 1 auto;"></span>
-          <input class="in" style="width: 260px;" value="{{ ix.q }}" onInput="{{ ix.onQ }}" placeholder="Traži…" aria-label="Traži u indeksu" autocomplete="off">
+          <input id="ix-q" class="in" style="width: 260px;" value="{{ ix.q }}" onInput="{{ ix.onQ }}" placeholder="Traži…" aria-label="Traži u indeksu" autocomplete="off">
           <button class="btn pri" tabIndex="-1" onClick="{{ ix.dodaj }}">{{ ix.dodajTxt }}</button>
         </div>
         <sc-if value="{{ ix.spojiOn }}" hint-placeholder-val="{{ false }}">
@@ -1065,7 +1065,13 @@ class Component extends DCLogic {
     this.state = { f: emptyForm(), src: {}, db: DB0.map(function(r){ return Object.assign({}, r); }), nextSku: 115941, sug: {open:false, field:"", items:[], idx:0}, from: null, confirm: null, status: "", kind: "info", light: (function(){ try { return localStorage.getItem("upisnica-tema") === "light"; } catch(e){ return false; } })(), cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, extras: {}, slot: 1, dpiX: skZadano().dpiX, skP: skZadano(), crop: false, dpi: skZadano().dpiN, noIsbn: false, tried: false, dob: "Građani", primka: 0, view: "popis", curK: null, hist: [], fwd: [], kalks: KALK0.map(function(k){ return Object.assign({}, k, {items: k.items.slice()}); }), newForm: false, newDob: "Građani", nextK: 123, kq: {field:"", q:"", idx:0}, locks: {kol: true, stanje: true} };
     this.els = {};
   }
-  componentDidMount(){ }
+  componentDidMount(){
+    var self = this;
+    // Kad fokus padne na body (npr. kliknuti gumb nestane iz prikaza), tipke ne stižu do korijena; prosljeđujemo ih (Esc u Indeksima, Lovro 17.12.)
+    this._docKey = function(e){ if (e.defaultPrevented) return; var t = e.target; if (t && t !== document.body && t !== document.documentElement) return; var v = self.renderVals(); if (v && v.onRootKey) v.onRootKey(e); };
+    document.addEventListener("keydown", this._docKey);
+  }
+  componentWillUnmount(){ if (this._docKey) document.removeEventListener("keydown", this._docKey); }
   kalk(){ var id = this.state.curK; return this.state.kalks.filter(function(k){ return k.id === id; })[0] || null; }
   go(view, curK, msg){
     var st = this.state; var cur = {view: st.view, curK: st.curK};
@@ -2363,7 +2369,7 @@ class Component extends DCLogic {
         onEditMj: function(v){ self.setState({ ixEdit: Object.assign({}, self.state.ixEdit, { mj: v.target.value }) }); },
         onKey: function(v){ if (v.key === "Enter" && !self.state.ixPotvrda) { v.preventDefault(); self.ixSpremi(); } },
         uredi: function(){ self.setState({ ixEdit: { key: e.key, val: e.naziv, mj: tab === "izd" ? (e.mj || "") : null }, ixSpoji: null }); setTimeout(function(){ var i = document.getElementById("ix-edit"); if (i) { i.focus(); i.select(); } }, 30); },
-        spoji: function(){ self.setState({ ixSpoji: e.key, ixEdit: null, status: "Odaberite ispravnu stavku i kliknite „U ovu”. Esc: odustani.", kind: "info" }); },
+        spoji: function(){ self.setState({ ixSpoji: e.key, ixEdit: null, status: "Odaberite ispravnu stavku i kliknite „U ovu”. Esc: odustani.", kind: "info" }); setTimeout(function(){ var i = document.getElementById("ix-q"); if (i) i.focus(); }, 30); },
         spojiU: function(){ var z = izvor; if (!z) return; self.setState({ ixPotvrda: { tip: "spoji", tab: tab, iz: z.key, u: e.key, mj: tab === "izd" ? (e.mj || "") : null, naziv: z.naziv, uNaziv: e.naziv, n: z.n, naslov: "Spojiti stavke?", tekst: "„" + z.naziv + "” spaja se u „" + e.naziv + "”: " + z.n + " art. prelazi na „" + e.naziv + "”, a „" + z.naziv + "” nestaje iz indeksa. Radnja se ne može poništiti." } }); },
         obrisi: function(){ self.setState({ ixPotvrda: { tip: "obrisi", tab: tab, iz: e.key, naziv: e.naziv, naslov: "Obrisati iz indeksa?", tekst: "„" + e.naziv + "” briše se iz indeksa. Ne koristi ga nijedan artikl." } }); }
       };
