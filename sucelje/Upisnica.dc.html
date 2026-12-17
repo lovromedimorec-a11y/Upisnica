@@ -366,7 +366,7 @@ body:has(.root.lt){background:#f5f3ee}
               <input id="f-prod" class="{{ cls.prod }}" tabIndex="{{ ti.prod }}" ref="{{ refProd }}" inputMode="decimal" value="{{ f.prod }}" onChange="{{ on.prod }}" onBlur="{{ onProdBlur }}" placeholder="0,00 €" autoComplete="off">
             </div>
           </div>
-          <div style="grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;">
+          <div style="grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px;">
             <div style="position: relative;">
               <label class="{{ lab.kat }}" onClick="{{ lk.kat }}" title="Klik na naziv: zaključaj ili otključaj kućicu za sljedeće knjige">Kategorija</label>
               <div style="position: relative;">
@@ -417,6 +417,7 @@ body:has(.root.lt){background:#f5f3ee}
                 </div>
               </sc-if>
             </div>
+            <div style="align-self: end;"><button class="btn sq" tabIndex="-1" onClick="{{ katZarulja }}" title="Odredi kategoriju i podkategoriju (naša baza, a ako nije sigurno, AI)" aria-label="Odredi kategoriju"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg></button></div>
           </div>
         </div>
 
@@ -1244,6 +1245,44 @@ class Component extends DCLogic {
     items.push({ action: "ext", r: null, source: "akcija", naslov: "Traži u NSK, KGZ i vanjskim bazama →", ini: "⌕", line2: "Pretraga po naslovu" + (this.state.f.autor ? " i autoru" : " (upišite i autora za točniji popis)"), line3: "Domaći naslovi: NSK i KGZ · engleski: Google Books i Open Library · ništa se ne upisuje bez Entera", tag: "vanjske baze", c: 0 });
     return {open:true, field:"naslov", q: q, items: items, idx:0, head: hits.length ? (hits.length + (hits.length === 1 ? " artikl" : " artikala") + " u bazi") : "Nema u bazi"};
   }
+  odrediKategoriju(){
+    // Žaruljica uz Kategoriju (Lovro 17.12.): odmah upisuje kategoriju i podkategoriju (oznaka „auto”), djelatnik ispravi ako treba.
+    // Najprije naša baza (isti autor, isti izdavač/niz); kad nije sigurno, AI bira s našeg popisa; bez AI-ja najbolji prijedlog iz baze.
+    var self = this, g = this.state.f;
+    if (this.isLocked("kat") || this.isLocked("podkat")) { this.setState({ status: "Kategorija je zaključana. Kliknite naziv kućice za otključavanje.", kind: "info" }); return; }
+    if (!String(g.naslov || "").trim()) { this.setState({ status: "Za određivanje kategorije upišite barem naslov (i autora).", kind: "info" }); return; }
+    // Glasovi iz baze: autor ima prednost; izdavač (niz, npr. „Znanje – Hit”) samo kad autora nemamo.
+    var pa = norm(g.autor), pi = norm(g.izdavac), GA = {}, GI = {}, na = 0, ni = 0;
+    this.state.db.forEach(function(r){
+      var k = r.podkat || r.kat; if (!k) return;
+      if (pa && pa !== "n/a" && norm(r.autor) === pa) { GA[k] = (GA[k] || 0) + 1; na++; }
+      if (pi && norm(r.izdavac) === pi) { GI[k] = (GI[k] || 0) + 1; ni++; }
+    });
+    var vrh = function(G){ return Object.keys(G).sort(function(a, b){ return G[b] - G[a]; })[0]; };
+    var naj = "", sigurno = false, opisBaze = "";
+    if (na >= 2) { naj = vrh(GA); sigurno = GA[naj] >= 2 && GA[naj] / na >= 0.8; opisBaze = "naša baza: " + GA[naj] + " od " + na + " knj. istog autora"; }
+    else if (ni >= 5) { naj = vrh(GI); sigurno = GI[naj] / ni >= 0.7; opisBaze = "naša baza: " + GI[naj] + " od " + ni + " knj. istog izdavača"; }
+    var upisi = function(sifraNaziv, izvor){
+      var pod = PODKAT_PARENT[sifraNaziv] ? sifraNaziv : "", kat = pod ? PODKAT_PARENT[pod] : sifraNaziv;
+      self.setState({ f: Object.assign({}, self.state.f, { kat: kat, podkat: pod }), src: Object.assign({}, self.state.src, { kat: "auto", podkat: "auto" }), kq: {field:"", q:"", idx:0},
+        status: "Kategorija: " + nocode(kat) + (pod ? " › " + nocode(pod) : "") + " (" + izvor + "). Ako ne odgovara, ispravite.", kind: "ok" });
+    };
+    if (sigurno) { upisi(naj, opisBaze); return; }
+    if (typeof window === "undefined" || !window.KATEGORIJA_AI) { if (naj) upisi(naj, opisBaze + ", nesigurno"); else this.setState({ status: "Za ovu knjigu nema podataka u bazi; u aplikaciji kategoriju određuje AI.", kind: "info" }); return; }
+    var popis = KATS.map(function(c){ return [c[0], c[1]]; }).concat(PODKATS.map(function(q){ return [q[0], q[1]]; }));
+    var tok = this._katTok = (this._katTok || 0) + 1;
+    this.setState({ status: "AI određuje kategoriju…", kind: "info" });
+    window.KATEGORIJA_AI({ naslov: g.naslov, autor: g.autor, izdavac: g.izdavac, godina: g.godina, opis: g.opis }, popis).then(function(o){
+      if (self._katTok !== tok) return;
+      var puno = o.sifra + " " + o.naziv;
+      upisi(puno, "AI" + (o.razlog ? ": " + o.razlog : ""));
+    }, function(err){
+      if (self._katTok !== tok) return;
+      var m = (err && err.message) || "greška";
+      if (naj) { upisi(naj, opisBaze + ", nesigurno; AI nedostupan: " + m); return; }
+      self.setState({ status: "Kategorija nije određena: " + m, kind: "warn" });
+    });
+  }
   usporediIzdanje(g, r){
     // Bodovanje kandidata za obrnutu pretragu ISBN-a (Lovro 17.12.): godina najviše, zatim naslov, izdavač, autor, stranice.
     var glavni = function(t){ return norm(String(t || "").split(/\s[-–—]\s|:|\s\/\s|\.\s/)[0]).replace(/[^a-z0-9]+/g, " ").trim(); };
@@ -1594,6 +1633,7 @@ class Component extends DCLogic {
         if (g.isbn) { self.isbnLookup(); return; }
         self.traziIsbnIzPodataka();
       },
+      katZarulja: function(){ self.odrediKategoriju(); },
       aiOpis: function(){
         var g = self.state.f;
         if (!g.naslov) { self.setState({ status: "Za AI opis potreban je barem naslov.", kind: "info" }); return; }

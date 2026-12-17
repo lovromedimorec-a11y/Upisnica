@@ -173,6 +173,7 @@ async function pokreni() {
   // Naslovnica iz izvora (Lovro 17.12.): poslužitelj je preuzme u skenove, a ovdje se doznaju njezine točke.
   window.NASLOVNICA_IZVOR = async url => { const d = await zahtjev("/api/naslovnica-izvor", { url }); const i = await ucitajSliku(d.url); return { url: d.url, w: i.naturalWidth, h: i.naturalHeight }; };
   window.ISBN = isbn => zahtjev("/api/isbn?isbn=" + encodeURIComponent(isbn)); // vanjski izvori po ISBN-u (poslužitelj)
+  window.KATEGORIJA_AI = (knjiga, popis) => zahtjev("/api/kategorija", { knjiga, popis }); // AI bira kategoriju s našeg popisa (poslužitelj)
   window.ISBN_TRAZI = q => zahtjev("/api/isbn-trazi?naslov=" + encodeURIComponent(q.naslov || "") + "&autor=" + encodeURIComponent(q.autor || "") + "&godina=" + encodeURIComponent(q.godina || "")); // obrnuta pretraga: ISBN iz naslova, autora, godine
   window.SKENER_UREDJAJI = () => zahtjev("/api/skener-uredjaji").then(d => d.uredjaji || []);
   pokreniUpisnicu(stanje.prijavljen, podaci);

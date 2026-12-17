@@ -9,6 +9,7 @@ const path = require("path");
 const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
 const { traziIsbn, traziIzdanja, preuzmiNaslovnicu } = require("./isbn");
+const { predloziKategoriju } = require("./kategorija");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 
@@ -347,6 +348,11 @@ async function api(req, res, put) {
   if (req.method === "GET" && put === "/api/isbn") {
     try { return posalji(res, 200, await traziIsbn(new URL(req.url, "http://x").searchParams.get("isbn"))); }
     catch (e) { return posalji(res, 400, { greska: e.message }); }
+  }
+  if (req.method === "POST" && put === "/api/kategorija") {
+    const b = await citajJson(req);
+    try { return posalji(res, 200, await predloziKategoriju(b.knjiga, b.popis)); }
+    catch (e) { return posalji(res, e.bezKljuca ? 409 : 400, { greska: e.name === "AbortError" ? "AI ne odgovara." : e.message, bezKljuca: !!e.bezKljuca }); }
   }
   if (req.method === "GET" && put === "/api/isbn-trazi") {
     const sp = new URL(req.url, "http://x").searchParams;
