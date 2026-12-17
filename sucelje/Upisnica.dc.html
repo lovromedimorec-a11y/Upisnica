@@ -1253,6 +1253,11 @@ class Component extends DCLogic {
     BIB.forEach(function(k){ if (r[k]) { f[k] = r[k]; src[k] = "auto"; } });
     if (!f.isbn && this.state.f.isbn) f.isbn = this.state.f.isbn;
     if (f.prod) f.prod = money(f.prod) + " €";
+    if (f.izdavac && it.source !== "baza") {
+      // Lovro 17.12.: izdavač iz vanjskog izvora povezuje se s indeksiranim (isti naziv bez obzira na velika slova), a mjesto se uzima iz našeg indeksa.
+      var II0 = this.izdIndex(); var ime0 = Object.keys(II0.cnt).filter(function(a){ return norm(a) === norm(f.izdavac); })[0];
+      if (ime0) { f.izdavac = ime0; if (II0.mj[ime0]) { f.mjesto = II0.mj[ime0]; src.mjesto = "auto"; } }
+    }
     if (!f.mjesto) { var m = MJESTA[String(f.izdavac).toLowerCase()]; if (m) { f.mjesto = m; src.mjesto = "auto"; } }
     var from = it.source === "baza" ? { sku: r.sku, snap: Object.assign({}, f) } : null;
     f.kol = "1"; this.keepLocked(f, src);
