@@ -167,8 +167,8 @@ body:has(.root.lt){background:#f5f3ee}
 .panel{box-sizing:border-box;padding:16px 18px;border-radius:12px;background:var(--k4);border:1px solid var(--k9)}
 .krow{display:grid;grid-template-columns:70px 110px minmax(0,1.4fr) minmax(0,1fr) 80px 100px 110px 28px;gap:12px;align-items:center;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--k9);background:transparent;color:var(--k22);font:500 14px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
 .krow:hover{background:var(--k5)}
-.kx{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;color:var(--k44);font:700 18px/1 Inter,sans-serif;cursor:pointer}
-.kx:hover{background:var(--k41)}
+.kdel{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;color:var(--k44);font:700 18px/1 Inter,sans-serif;cursor:pointer}
+.kdel:hover{background:var(--k41)}
 .ixrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 330px;gap:12px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--k9);min-height:36px;box-sizing:border-box}
 .ixrow.hd{min-height:0;padding:0 12px 8px;color:var(--k26);font:700 11px/1 Inter,sans-serif;letter-spacing:.06em;border-bottom:0}
 .ixrow.src{background:var(--k11)}
@@ -799,7 +799,7 @@ body:has(.root.lt){background:#f5f3ee}
             <span>{{ k.n }}</span>
             <span style="font-variant-numeric: tabular-nums;">{{ k.iznos }} €</span>
             <span><span class="{{ k.chipCls }}">{{ k.status }}</span></span>
-            <span><sc-if value="{{ k.moze }}" hint-placeholder-val="{{ false }}"><span class="kx" role="button" title="Obriši praznu kalkulaciju" aria-label="Obriši praznu kalkulaciju" onClick="{{ k.obrisi }}">×</span></sc-if></span>
+            <span><sc-if value="{{ k.moze }}" hint-placeholder-val="{{ false }}"><span class="kdel" role="button" title="Obriši praznu kalkulaciju" aria-label="Obriši praznu kalkulaciju" onClick="{{ k.obrisi }}">×</span></sc-if></span>
           </button>
         </sc-for>
       </div>
