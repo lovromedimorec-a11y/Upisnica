@@ -1080,6 +1080,17 @@ class Component extends DCLogic {
   }
   back(){ var st = this.state; if (!st.hist.length) { this.setState({ status: "Nema prethodnog prozora.", kind: "info" }); return; } var prev = st.hist[st.hist.length - 1]; this.setState({ view: prev.view, curK: prev.curK, hist: st.hist.slice(0, -1), fwd: st.fwd.concat([{view: st.view, curK: st.curK}]), status: "", sug: {open:false, field:"", items:[], idx:0} }); if (prev.view === "upis") this.focus("naslov"); }
   forward(){ var st = this.state; if (!st.fwd.length) { this.setState({ status: "Nema sljedećeg prozora.", kind: "info" }); return; } var nx = st.fwd[st.fwd.length - 1]; this.setState({ view: nx.view, curK: nx.curK, fwd: st.fwd.slice(0, -1), hist: st.hist.concat([{view: st.view, curK: st.curK}]), status: "", sug: {open:false, field:"", items:[], idx:0} }); if (nx.view === "upis") this.focus("naslov"); }
+  ukloniStavku(id, i){
+    // „Ukloni” u otvorenoj kalkulaciji (Lovro 17.12., opcija A): novi artikl briše se iz baze, „količina +N” vraća zalihu.
+    var st = this.state; var K = st.kalks.filter(function(k){ return k.id === id; })[0]; if (!K) return; var a = K.items[i]; if (!a) return;
+    var kalks = st.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, { items: k.items.filter(function(x, j){ return j !== i; }) }) : k; });
+    var drugdje = kalks.some(function(k){ return (k.items || []).some(function(x){ return x.sku === a.sku; }); });
+    var db = st.db, msg;
+    if (a.tip === "novi artikl" && !drugdje) { db = db.filter(function(r){ return r.sku !== a.sku; }); msg = "Novi artikl " + a.sku + " „" + a.naslov + "” uklonjen iz kalkulacije " + id + " i obrisan iz baze."; }
+    else if (/^količina \+/.test(String(a.tip || ""))) { var n = Number(a.kol) || 1; db = db.map(function(r){ return r.sku === a.sku ? Object.assign({}, r, { kol: Math.max(0, (Number(r.kol) || 0) - n) }) : r; }); var r1 = db.filter(function(r){ return r.sku === a.sku; })[0]; msg = "Artikl " + a.sku + " uklonjen iz kalkulacije " + id + "; zaliha vraćena na " + (r1 ? r1.kol : 0) + "."; }
+    else msg = "Artikl " + a.sku + " uklonjen iz kalkulacije " + id + ".";
+    this.setState({ kalks: kalks, db: db, status: msg, kind: "info" });
+  }
   addToKalk(entry){ entry = Object.assign({}, entry, { prod: money(entry.prod) }); var id = this.state.curK; this.setState({ kalks: this.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {items: [entry].concat(k.items)}) : k; }) });
     // Radeća aplikacija: izrezana naslovnica čeka uz kalkulaciju i trajno se sprema tek kad se kalkulacija završi (Lovro, 10. 12.).
     var c = this.state.cover; var crN = this.state.cr;
@@ -1131,7 +1142,7 @@ class Component extends DCLogic {
     return { r: r, source: source, naslov: r.naslov, ini: initials(r.autor),
       line2: [r.autor, r.izdavac].filter(Boolean).join(" · "),
       line3: [r.mjesto, r.godina, r.str ? r.str + " str." : "", r.format, r.isbn ? "ISBN " + r.isbn : "bez ISBN-a"].filter(Boolean).join(" · "),
-      tag: source === "baza" ? ("Šifra " + r.sku + " · zaliha " + r.kol) : source, c: r.c || 0, img: sliciaNaslovnice(r, source) };
+      tag: source === "baza" ? ("Šifra " + r.sku + " · zaliha " + r.kol + (r.kalk != null && (this.state.kalks || []).some(function(k){ return k.id === r.kalk && k.status === "Otvorena"; }) ? " · u otvorenoj kalkulaciji br. " + r.kalk : "")) : source, c: r.c || 0, img: sliciaNaslovnice(r, source) };
   }
   langOf(t){
     var s0 = String(t || "");
@@ -1706,7 +1717,7 @@ class Component extends DCLogic {
       finishKalk: function(){ var id = self.state.curK; var Kf = self.state.kalks.filter(function(x){ return x.id === id; })[0]; var used = []; (Kf ? Kf.items : []).forEach(function(a){ used.push(a.autor); (a.osobe || []).forEach(function(o){ used.push(o); }); }); var PA = Object.assign({}, self.state.pendAut || {}); var add = (PA[id] || []).filter(function(a){ return used.indexOf(a) >= 0; }); delete PA[id];
         var usedI = (Kf ? Kf.items : []).map(function(a){ return a.izdavac; }); var PI = Object.assign({}, self.state.pendIzd || {}); var addI = (PI[id] || []).filter(function(a){ return usedI.indexOf(a) >= 0; }).map(function(a){ var r = self.state.db.filter(function(x){ return x.izdavac === a && x.mjesto; })[0]; return [a, r ? r.mjesto : ""]; }); delete PI[id];
         self.setState({ pendAut: PA, autoriNovi: (self.state.autoriNovi || []).concat(add), pendIzd: PI, izdNovi: (self.state.izdNovi || []).concat(addI) }); self.setState({ kalks: self.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {status: "Završena"}) : k; }), status: "Kalkulacija " + id + " završena.", kind: "ok" }); },
-      kItems: K ? K.items.map(function(a, i){ var ce = !!(K.mine && K.status === "Otvorena"); var dbr = self.state.db.filter(function(r){ return r.sku === a.sku; })[0] || {}; return Object.assign({}, a, { prod: money(a.prod), kolN: a.kol || 1, multi: (a.kol || 1) > 1, rb: K.items.length - i, izd: a.izdavac || dbr.izdavac || "—", god: a.godina || dbr.godina || "", rowCls: "arow" + (ce ? " ed" : ""), hint: ce ? "Dvoklik za uređivanje" : "", stop: function(e){ if (e && e.stopPropagation) e.stopPropagation(); }, ini: initials(a.autor), thCls: "th sm c" + (a.c || 0), tagCls: "tag " + (a.tip === "novi artikl" ? "ext" : "baza"), canEdit: !!(K.mine && K.status === "Otvorena"), edit: function(){ if (!ce) return; self.editSku(a.sku); }, remove: function(){ var id = K.id; self.setState({ kalks: self.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {items: k.items.filter(function(x, j){ return j !== i; })}) : k; }), status: "Artikl " + a.sku + " uklonjen iz kalkulacije " + id + ".", kind: "info" }); } }); }) : [],
+      kItems: K ? K.items.map(function(a, i){ var ce = !!(K.mine && K.status === "Otvorena"); var dbr = self.state.db.filter(function(r){ return r.sku === a.sku; })[0] || {}; return Object.assign({}, a, { prod: money(a.prod), kolN: a.kol || 1, multi: (a.kol || 1) > 1, rb: K.items.length - i, izd: a.izdavac || dbr.izdavac || "—", god: a.godina || dbr.godina || "", rowCls: "arow" + (ce ? " ed" : ""), hint: ce ? "Dvoklik za uređivanje" : "", stop: function(e){ if (e && e.stopPropagation) e.stopPropagation(); }, ini: initials(a.autor), thCls: "th sm c" + (a.c || 0), tagCls: "tag " + (a.tip === "novi artikl" ? "ext" : "baza"), canEdit: !!(K.mine && K.status === "Otvorena"), edit: function(){ if (!ce) return; self.editSku(a.sku); }, remove: function(){ self.ukloniStavku(K.id, i); } }); }) : [],
       navBack: function(){ self.back(); },
       navFwd: function(){ self.forward(); },
       navReload: function(){ var g = self.state.f; var dirty = !!(g.isbn || g.naslov || g.prod); if (dirty && !self.state.reloadAsk) { self.setState({ reloadAsk: true, status: "Ima nespremljenih podataka. Kliknite Osvježi još jednom za potvrdu (podaci će se izgubiti).", kind: "warn" }); return; } self.setState({ reloadAsk: false }); self.reset("Stranica osvježena."); },

@@ -31,7 +31,7 @@ async function zahtjev(put, tijelo) {
 // Nakon svake promjene stanja uspoređuju se trajni dijelovi (artikli, kalkulacije, brojači,
 // autori i izdavači koji čekaju indeksiranje) s prethodnim stanjem; promijenjeni zapisi
 // šalju se poslužitelju u jednom paketu.
-const red = { artikli: new Map(), kalkulacije: new Map(), obrisane: new Set(), postavke: {} };
+const red = { artikli: new Map(), kalkulacije: new Map(), obrisane: new Set(), obrisaniArtikli: new Set(), postavke: {} };
 let tajmer = null, salje = false;
 const banner = document.getElementById("spremanje");
 
@@ -43,10 +43,11 @@ async function posalji() {
     artikli: [...red.artikli.values()],
     kalkulacije: [...red.kalkulacije.values()],
     obrisaneKalkulacije: [...red.obrisane],
+    obrisaniArtikli: [...red.obrisaniArtikli],
     postavke: red.postavke,
   };
-  if (!paket.artikli.length && !paket.kalkulacije.length && !paket.obrisaneKalkulacije.length && !Object.keys(paket.postavke).length) return;
-  red.artikli = new Map(); red.kalkulacije = new Map(); red.obrisane = new Set(); red.postavke = {};
+  if (!paket.artikli.length && !paket.kalkulacije.length && !paket.obrisaneKalkulacije.length && !paket.obrisaniArtikli.length && !Object.keys(paket.postavke).length) return;
+  red.artikli = new Map(); red.kalkulacije = new Map(); red.obrisane = new Set(); red.obrisaniArtikli = new Set(); red.postavke = {};
   salje = true;
   try {
     await zahtjev("/api/promjene", paket);
@@ -72,7 +73,9 @@ const TRAJNE_POSTAVKE = ["pendAut", "pendIzd", "autoriNovi", "izdNovi", "indeksi
 function zabiljeziPromjene(prije, sada) {
   if (prije.db !== sada.db) {
     const stari = new Map(prije.db.map(r => [r.sku, r]));
-    sada.db.forEach(r => { if (stari.get(r.sku) !== r) red.artikli.set(r.sku, r); });
+    sada.db.forEach(r => { if (stari.get(r.sku) !== r) { red.artikli.set(r.sku, r); red.obrisaniArtikli.delete(r.sku); } });
+    const novi = new Set(sada.db.map(r => r.sku));
+    prije.db.forEach(r => { if (!novi.has(r.sku)) { red.obrisaniArtikli.add(r.sku); red.artikli.delete(r.sku); } });
   }
   if (prije.kalks !== sada.kalks) {
     const stari = new Map(prije.kalks.map(k => [k.id, k]));
@@ -81,7 +84,7 @@ function zabiljeziPromjene(prije, sada) {
     prije.kalks.forEach(k => { if (!ids.has(k.id)) { red.obrisane.add(k.id); red.kalkulacije.delete(k.id); } });
   }
   TRAJNE_POSTAVKE.forEach(k => { if (prije[k] !== sada[k] && sada[k] !== undefined) red.postavke[k] = sada[k]; });
-  if (red.artikli.size || red.kalkulacije.size || red.obrisane.size || Object.keys(red.postavke).length) zakazi();
+  if (red.artikli.size || red.kalkulacije.size || red.obrisane.size || red.obrisaniArtikli.size || Object.keys(red.postavke).length) zakazi();
 }
 
 // ---------- naslovnica ----------
@@ -209,6 +212,10 @@ function pokreniUpisnicu(ja, podaci) {
     componentDidMount() {
       if (super.componentDidMount) super.componentDidMount();
       if (this.pocetniUvoz) zahtjev("/api/pocetni-podaci", { artikli: this.pocetniUvoz }).catch(e => console.error("Početni uvoz:", e));
+      // Čišćenje (Lovro 17.12.): novi artikl koji nije ni u jednoj kalkulaciji (ostao prije ispravka „Ukloni”) dobiva zalihu 0.
+      const uKalk = new Set(); this.state.kalks.forEach(k => (k.items || []).forEach(a => uKalk.add(a.sku)));
+      const siroce = this.state.db.filter(r => r.kalk != null && !uKalk.has(r.sku) && Number(r.kol) !== 0);
+      if (siroce.length) this.setState({ db: this.state.db.map(r => siroce.includes(r) ? Object.assign({}, r, { kol: 0 }) : r) });
       this.bojaPozadine();
     }
     componentDidUpdate(pp, prije) {

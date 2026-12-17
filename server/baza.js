@@ -146,6 +146,14 @@ function spremiKalkulaciju(k) {
   } catch (e) { db.exec("ROLLBACK"); throw e; }
 }
 
+// Brisanje novog artikla koji je uklonjen iz otvorene kalkulacije (Lovro 17.12., opcija A).
+// Briše se samo artikl nastao u Upisnici (ima broj kalkulacije) i samo ako ga nijedna kalkulacija više ne navodi.
+function obrisiNoviArtikl(sku) {
+  const r = db.prepare("SELECT podaci FROM artikli WHERE sku = ?").get(String(sku)); if (!r) return false;
+  const a = JSON.parse(r.podaci); if (a.kalk == null) return false;
+  if (db.prepare("SELECT COUNT(*) n FROM stavke WHERE sku = ?").get(String(sku)).n) return false;
+  db.prepare("DELETE FROM artikli WHERE sku = ?").run(String(sku)); return true;
+}
 function obrisiKalkulaciju(id) { db.prepare("DELETE FROM kalkulacije WHERE id = ?").run(Number(id)); }
 
 function statusKalkulacije(id) { const r = db.prepare("SELECT status FROM kalkulacije WHERE id = ?").get(Number(id)); return r ? r.status : null; }
@@ -176,6 +184,6 @@ function uTransakciji(fn) {
 module.exports = {
   brojDjelatnika, dodajDjelatnika, popisDjelatnika, prijava, sesija, odjava,
   spremiArtikl, sviArtikli, brojArtikala,
-  spremiKalkulaciju, obrisiKalkulaciju, sveKalkulacije, statusKalkulacije,
+  spremiKalkulaciju, obrisiKalkulaciju, obrisiNoviArtikl, sveKalkulacije, statusKalkulacije,
   postavka, spremiPostavku, sljedeciBrojevi, uTransakciji,
 };

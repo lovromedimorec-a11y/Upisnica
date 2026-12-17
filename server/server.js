@@ -296,6 +296,7 @@ async function api(req, res, put) {
       baza.spremiKalkulaciju(k);
       if (k.status === "Završena" && prije !== "Završena") zavrsiNaslovnice(k);
     });
+    (b.obrisaniArtikli || []).forEach(sku => baza.obrisiNoviArtikl(sku)); // nakon kalkulacija, da stavka više ne postoji
     return posalji(res, 200, { ok: true });
   }
   if (req.method === "POST" && put === "/api/ocr") {
