@@ -2039,11 +2039,11 @@ class Component extends DCLogic {
         sug = names.map(function(a){ var t = AIo.tit[a] || []; return { name: a, meta: AIo.pend[a] ? "nova osoba · indeksira se kad se kalkulacija završi" : (t.length ? t.length + (t.length === 1 ? " naslov" : " naslova") + " u bazi" : "") }; });
         sug.push({ name: fa, add: true, label: (same ? "+ Dodaj novu osobu istog imena: " : "+ Dodaj novu osobu: ") + fa, meta: "" });
       }
-      var pickS = function(j){ var it = sug[j]; if (!it) return; if (it.add && !/,\s*\S/.test(it.name)) { self.setState({ status: "Upišite osobu kao Prezime, Ime, pa je dodajte.", kind: "err" }); return; } setRow(i, { ime: it.name }); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Nova osoba: " + it.name + ". U popis ulazi kad se kalkulacija završi." : o.uloga + ": " + it.name + "."), kind: "ok" }); };
+      var pickS = function(j){ var it = sug[j]; if (!it) return; if (it.add && !/,\s*\S/.test(it.name)) { self.setState({ status: "Upišite osobu kao Prezime, Ime, pa je dodajte.", kind: "err" }); return; } setRow(i, { ime: it.name, ok: true }); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Nova osoba: " + it.name + ". U popis ulazi kad se kalkulacija završi." : o.uloga + ": " + it.name + "."), kind: "ok" }); };
       var sx = Math.min(osq.idx || 0, Math.max(sug.length - 1, 0));
-      return { uloga: o.uloga, val: v, cls: "in" + (v && known ? " ok" : ""), onUloga: function(e){ setRow(i, { uloga: e.target.value }); },
-        onIn: function(e){ setRow(i, { ime: e.target.value }); self.setState({ osq: { i: i, idx: 0 } }); },
-        onBlur: function(){ var c = String(o.ime || "").trim(); if (c && !/,/.test(c)) setRow(i, { ime: fmtAutor(c) }); if ((self.state.osq || {}).i === i) self.setState({ osq: { i: -1, idx: 0 } }); },
+      return { uloga: o.uloga, val: v, cls: "in" + (v && (known || o.ok) ? " ok" : ""), onUloga: function(e){ setRow(i, { uloga: e.target.value }); },
+        onIn: function(e){ setRow(i, { ime: e.target.value, ok: false }); self.setState({ osq: { i: i, idx: 0 } }); },
+        onBlur: function(){ var c = String(o.ime || "").trim(); if (c && !/,/.test(c)) setRow(i, { ime: fmtAutor(c), ok: false }); if ((self.state.osq || {}).i === i) self.setState({ osq: { i: -1, idx: 0 } }); },
         sugOpen: sug.length > 0,
         sug: sug.map(function(it, j){ var txt = it.add ? it.label : it.name; var ix = it.add ? -1 : norm(txt).indexOf(q); return { lcls: "sgl" + (it.add ? " act" : "") + (j === sx ? " on" : ""), hlA: ix >= 0 ? txt.slice(0, ix) : txt, hlB: ix >= 0 ? txt.slice(ix, ix + q.length) : "", hlC: ix >= 0 ? txt.slice(ix + q.length) : "", hasHl: ix >= 0, meta: it.meta, pick: function(e){ if (e && e.preventDefault) e.preventDefault(); pickS(j); } }; }),
         onKey: function(e){ if (!sug.length) return; var k = e.key;
@@ -2064,10 +2064,10 @@ class Component extends DCLogic {
         sug = names.map(function(a){ var m = IIo.mj[a] || MJESTA[a.toLowerCase()] || ""; var n = IIo.cnt[a] || 0; return { name: a, meta: IIo.pend[a] ? "novi izdavač · indeksira se kad se kalkulacija završi" : [m, n ? n + (n === 1 ? " naslov" : " naslova") + " u bazi" : ""].filter(Boolean).join(" · ") }; });
         sug.push({ name: nvv, add: true, label: (same ? "+ Dodaj novog izdavača istog naziva: " : "+ Dodaj novog izdavača: ") + nvv, meta: "" });
       }
-      var pickS = function(j){ var it = sug[j]; if (!it) return; setIRow(i, { ime: it.name }); self.setState({ izq: { i: -1, idx: 0 }, status: (it.add ? "Novi izdavač: " + it.name + ". U popis ulazi kad se kalkulacija završi." : "Suizdavač: " + it.name + "."), kind: "ok" }); };
+      var pickS = function(j){ var it = sug[j]; if (!it) return; setIRow(i, { ime: it.name, ok: true }); self.setState({ izq: { i: -1, idx: 0 }, status: (it.add ? "Novi izdavač: " + it.name + ". U popis ulazi kad se kalkulacija završi." : "Suizdavač: " + it.name + "."), kind: "ok" }); };
       var sx = Math.min(izq.idx || 0, Math.max(sug.length - 1, 0));
-      return { val: v, cls: "in" + (v && known ? " ok" : ""),
-        onIn: function(e){ setIRow(i, { ime: e.target.value }); self.setState({ izq: { i: i, idx: 0 } }); },
+      return { val: v, cls: "in" + (v && (known || o.ok) ? " ok" : ""),
+        onIn: function(e){ setIRow(i, { ime: e.target.value, ok: false }); self.setState({ izq: { i: i, idx: 0 } }); },
         onBlur: function(){ if ((self.state.izq || {}).i === i) self.setState({ izq: { i: -1, idx: 0 } }); },
         sugOpen: sug.length > 0,
         sug: sug.map(function(it, j){ var txt = it.add ? it.label : it.name; var ix = it.add ? -1 : norm(txt).indexOf(q); return { lcls: "sgl" + (it.add ? " act" : "") + (j === sx ? " on" : ""), hlA: ix >= 0 ? txt.slice(0, ix) : txt, hlB: ix >= 0 ? txt.slice(ix, ix + q.length) : "", hlC: ix >= 0 ? txt.slice(ix + q.length) : "", hasHl: ix >= 0, meta: it.meta, pick: function(e){ if (e && e.preventDefault) e.preventDefault(); pickS(j); } }; }),
