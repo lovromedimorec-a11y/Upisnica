@@ -104,6 +104,17 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 .macc{margin-top:6px;padding:10px 12px;border-radius:8px;border:1px dashed var(--k13)}
 .mkv{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--k23);padding:3px 0}
 .mkv b{color:var(--k22);font-weight:600;text-align:right}
+/* Panel Više krupnije (Lovro 18.12.: „cijelo polje dosta sitno”), kao kućice u Upisnici */
+.morep{gap:12px;font-size:14px}
+.morep .lab{font-size:13px}
+.morep .mrow3 .in,.morep .mrow .in{height:40px;font-size:15px}
+.morep .mrow3{grid-template-columns:108px 1fr 36px}
+.morep .mrow3 select.in{padding:0 4px 0 8px}
+.morep .mrow3 .btn.sm{height:40px;width:36px;padding:0;justify-content:center}
+.morep .btn.sm{height:34px;font-size:14px}
+.morep .kw{font-size:13px}
+.morep .kwin{font-size:14px}
+.morep .mkv{font-size:14px}
 .slot{width:24px;height:30px;flex:0 0 24px;padding:0;border-radius:6px;border:1.5px solid var(--k12);background:var(--k0);color:var(--k26);font:700 13px/1 Inter,sans-serif;cursor:pointer;position:relative}
 .slot.full{background:var(--k5);color:var(--k17);border-color:var(--k14)}
 .slot.full::after{content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--k31)}
@@ -543,7 +554,7 @@ body:has(.root.lt){background:#f5f3ee}
         </sc-if>
         <sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
           <div class="morep">
-            <div style="font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26);">PODACI O KNJIZI</div>
+            <div style="font: 700 12px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26);">PODACI O KNJIZI</div>
             <sc-for list="{{ mv.osobe }}" as="o" hint-placeholder-count="1">
               <div class="mrow3" style="{{ o.gridSt }}">
                 <select class="in" value="{{ o.uloga }}" onChange="{{ o.onUloga }}" aria-label="Uloga">
@@ -570,15 +581,15 @@ body:has(.root.lt){background:#f5f3ee}
               </div>
             </sc-for>
             <div><button type="button" class="btn sm" tabIndex="-1" onClick="{{ mv.addOsoba }}">+ Dodaj</button></div>
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;">
-              <input type="checkbox" checked="{{ mv.otpis }}" onChange="{{ mv.onOtpis }}" tabIndex="-1" aria-label="Otpis iz knjižnice" style="width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--k31);">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
+              <input type="checkbox" checked="{{ mv.otpis }}" onChange="{{ mv.onOtpis }}" tabIndex="-1" aria-label="Otpis iz knjižnice" style="width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--k31);">
               <span>Otpis iz knjižnice</span>
             </div>
             <div class="mrow">
               <label class="lab" for="m-akc">Akcijska cijena</label>
               <input id="m-akc" class="in" value="{{ mv.akcija }}" onChange="{{ mv.onAkcija }}" onBlur="{{ mv.onAkcijaBlur }}" placeholder="0,00 €" inputMode="decimal">
             </div>
-            <div style="font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26); margin-top: 4px;">CIJENA I TEŽINA</div>
+            <div style="font: 700 12px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26); margin-top: 4px;">CIJENA I TEŽINA</div>
             <div class="mrow">
               <label class="lab" for="m-marza">Marža (%)</label>
               <input id="m-marza" class="{{ mv.marzaCls }}" value="{{ mv.marza }}" onChange="{{ mv.onMarza }}" inputMode="decimal">
@@ -601,7 +612,7 @@ body:has(.root.lt){background:#f5f3ee}
               </div>
             </div>
             <div class="macc">
-              <div style="font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26); margin-bottom: 8px;">ZA RAČUNOVODSTVO</div>
+              <div style="font: 700 12px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26); margin-bottom: 8px;">ZA RAČUNOVODSTVO</div>
               <div class="mkv"><span>Porez</span><b>{{ mv.porez }}</b></div>
               <div class="mkv"><span>KPD 2025</span><b>{{ mv.kpd }}</b></div>
             </div>
@@ -2066,7 +2077,7 @@ class Component extends DCLogic {
         if (izd) { var pm = it.add ? (o.mjesto || "") : (IIo.mj[it.name] || MJESTA[it.name.toLowerCase()] || o.mjesto || ""); setRow(i, { ime: it.name, ok: true, mjesto: pm }); if (it.add || !pm) setTimeout(function(){ var el = document.getElementById("mx-izm-" + i); if (el) el.focus(); }, 30); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Novi izdavač: " + it.name + ". U popis ulazi kad se kalkulacija završi." : "Izdavač: " + it.name + "."), kind: "ok" }); return; }
         if (it.add && !/,\s*\S/.test(it.name)) { self.setState({ status: "Upišite osobu kao Prezime, Ime, pa je dodajte.", kind: "err" }); return; } setRow(i, { ime: it.name, ok: true }); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Nova osoba: " + it.name + ". U popis ulazi kad se kalkulacija završi." : o.uloga + ": " + it.name + "."), kind: "ok" }); };
       var sx = Math.min(osq.idx || 0, Math.max(sug.length - 1, 0));
-      return { uloga: o.uloga, val: v, izd: izd, ph: izd ? "Izdavač" : "Prezime, Ime", gridSt: izd ? "grid-template-columns: 112px minmax(0,1fr) 88px 32px;" : "",
+      return { uloga: o.uloga, val: v, izd: izd, ph: izd ? "Izdavač" : "Prezime, Ime", gridSt: izd ? "grid-template-columns: 108px minmax(0,1fr) 84px 36px;" : "",
         cls: "in" + (v && (known || o.ok) ? " ok" : ""), mj: o.mjesto || "", mjId: "mx-izm-" + i, mjCls: "in" + (String(o.mjesto || "").trim() ? " ok" : ""),
         onMj: function(e){ setRow(i, { mjesto: e.target.value }); },
         onUloga: function(e){ var nu = e.target.value; var bilo = o.uloga === "Izdavač", bit = nu === "Izdavač"; setRow(i, bilo !== bit ? { uloga: nu, ok: false, mjesto: "" } : { uloga: nu }); },
