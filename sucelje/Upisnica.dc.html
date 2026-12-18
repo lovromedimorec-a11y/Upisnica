@@ -1109,7 +1109,7 @@ class Component extends DCLogic {
     var st = this.state; var cur = {view: st.view, curK: st.curK};
     var nk = (curK === undefined) ? st.curK : curK;
     if (cur.view === view && cur.curK === nk) return;
-    var upd = { view: view, curK: nk, hist: st.hist.concat([cur]), fwd: [], sug: {open:false, field:"", items:[], idx:0} };
+    var upd = { view: view, curK: nk, hist: st.hist.concat([cur]), fwd: [], sug: {open:false, field:"", items:[], idx:0}, more: false }; // Lovro 18.12.: Više se zatvara pri svakoj drugoj radnji
     if (msg) { upd.status = msg; upd.kind = "info"; } else { upd.status = ""; }
     if (st.view === "indeksi" && view !== "indeksi") Object.assign(upd, { ixEdit: null, ixSpoji: null, ixPotvrda: null });
     if (st.view === "skener" && view !== "skener" && st.skN) { upd.skN = null; upd.skPotvrda = false; if (this.skPromjene().length) { upd.status = "Nespremljene promjene opcija skenera su odbačene."; upd.kind = "warn"; } }
@@ -1146,7 +1146,7 @@ class Component extends DCLogic {
     BIB.forEach(function(k){ if (r[k]) { f[k] = r[k]; src[k] = "auto"; } });
     if (f.prod) f.prod = money(f.prod) + " €";
     this.go("upis");
-    this.setState({ f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
+    this.setState({ more: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
   }
   isLocked(k){ return !!(this.state.locks || {})[lockKey(k)]; }
   toggleLock(k){
@@ -1494,7 +1494,7 @@ class Component extends DCLogic {
   }
   reset(msg){
     var src0 = {}; var f0 = this.keepLocked(emptyForm(), src0);
-    this.setState({ undo: null, missMark: false, miss: null, f: f0, src: src0, from: null, confirm: null, cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, mx: {}, kw: null, kwq: "", extras: {}, slot: 1, crop: false, sug: {open:false, field:"", items:[], idx:0}, noIsbn: false, tried: false, status: msg, kind: "ok" });
+    this.setState({ more: false, undo: null, missMark: false, miss: null, f: f0, src: src0, from: null, confirm: null, cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, mx: {}, kw: null, kwq: "", extras: {}, slot: 1, crop: false, sug: {open:false, field:"", items:[], idx:0}, noIsbn: false, tried: false, status: msg, kind: "ok" });
     this.focus("naslov");
   }
   create(){
@@ -1548,6 +1548,7 @@ class Component extends DCLogic {
   missNo(){ var m = this.state.miss || []; this.setState({ miss: null }); this.focus(m[0] || "naslov"); }
   missYes(){ this.setState({ miss: null }); this.save(true); }
   save(skipMiss){
+    if (this.state.more) this.setState({ more: false }); // Lovro 18.12.: spremanje zatvara Više
     if (this.state.confirm || this.state.miss) return;
     var pf = this.state.f.prod; if (num(pf) !== null && pf !== money(pf) + " €") { this.setState({ f: Object.assign({}, this.state.f, { prod: money(pf) + " €" }) }, this.save.bind(this)); return; }
     if (!this.state.f.stanje) { this.setState({ f: Object.assign({}, this.state.f, { stanje: "VD" }) }, this.save.bind(this)); return; }
@@ -2169,6 +2170,7 @@ class Component extends DCLogic {
   doScan(){
     var self = this; var st = this.state; var f = st.f;
     if (st.scan) return;
+    if (st.more) this.setState({ more: false });
     var n = st.slot || 1;
     if (n === "O") { this.doOcr(); return; }
     if (n > 1) {
@@ -2236,6 +2238,7 @@ class Component extends DCLogic {
     // na njemu se može označiti više polja zaredom, a tekst svakoga nastavlja se u Opisu. Ponovni klik na OCR skenira ispočetka.
     var self = this; var st = this.state;
     if (st.scan) return;
+    if (st.more) this.setState({ more: false });
     var pov = this.ocrPovrsina();
     var tok = this._tok = (this._tok || 0) + 1;
     if (st.ocrSken && st.ocrSken.img && typeof window !== "undefined" && window.OBRISI_SKEN) window.OBRISI_SKEN(st.ocrSken.img);
