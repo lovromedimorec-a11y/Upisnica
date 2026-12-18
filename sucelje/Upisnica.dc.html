@@ -2206,7 +2206,7 @@ class Component extends DCLogic {
       if (m) { var x = Math.min(cr.x0 + cr.w - 2, Math.max(cr.x0, m.x)); o.showLine = true; o.vx = dx(x); o.vlx = Math.min(62, dx(x) + 1.5); o.lineTxt = "korica " + cm1(cr.x0 + cr.w - x) + " cm · hrbat " + cm1(x - cr.x0) + " cm"; }
       o.hint = "Kliknite granicu hrpta i korice · Esc ili Enter: bez hrpta · ikona rezanja: prvotni sken";
     }
-    if (st.cmode !== "hrbat" && cr && st.spine !== null && st.spine !== undefined) { o.showSet = true; o.sx = dx(st.spine); }
+    if (st.cmode !== "hrbat" && cr && st.spine !== null && st.spine !== undefined && (st.slot || 1) === 1 && !st.ocr) { o.showSet = true; o.sx = dx(st.spine); } // Lovro 18.12.: linija hrpta samo na naslovnici, nikad na OCR-u ni skenovima 2–5
     return o;
   }
   doScan(){
