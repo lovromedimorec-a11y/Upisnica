@@ -395,7 +395,7 @@ body:has(.root.lt){background:#f5f3ee}
             <div style="position: relative;">
               <label class="{{ lab.podkat }}" onClick="{{ lk.podkat }}" title="Klik na naziv: zaključaj ili otključaj kućicu za sljedeće knjige">Podkategorija</label>
               <div style="position: relative;">
-                <input id="f-podkat" class="{{ cls.podkat }}" ref="{{ ref_podkat }}" tabIndex="{{ ti.podkat }}" value="{{ kc.podkat.val }}" onFocus="{{ kc.podkat.open }}" onChange="{{ kc.podkat.type }}" onKeyDown="{{ kc.podkat.key }}" onBlur="{{ kc.podkat.blur }}" placeholder="Upiši podkategoriju…" autoComplete="off" style="padding-right: 34px;">
+                <input id="f-podkat" class="{{ cls.podkat }}" ref="{{ ref_podkat }}" tabIndex="{{ ti.podkat }}" value="{{ kc.podkat.val }}" onFocus="{{ kc.podkat.open }}" onClick="{{ kc.podkat.klik }}" onChange="{{ kc.podkat.type }}" onKeyDown="{{ kc.podkat.key }}" onBlur="{{ kc.podkat.blur }}" placeholder="Upiši podkategoriju…" autoComplete="off" style="padding-right: 34px;">
                 <sc-if value="{{ kc.podkat.has }}" hint-placeholder-val="{{ false }}">
                   <button type="button" tabIndex="-1" class="kx" onMouseDown="{{ kc.podkat.clear }}" aria-label="Obriši">×</button>
                 </sc-if>
@@ -1632,6 +1632,8 @@ class Component extends DCLogic {
           head: k === "kat" ? "Naziv kategorije ili podkategorije · ↑↓ odabir · Enter preuzmi · → podkategorije · Esc zatvori" : (f.kat && !q.q ? ("Podkategorije: " + nocode(f.kat) + " · upišite za pretragu svih") : "Pretraga svih podkategorija · Enter preuzmi · Esc zatvori"),
           items: list.map(function(o, i){ return Object.assign({}, o, { hasSub: !!o.sub, cls: "sg-i" + (i === idx ? " on" : ""), pick: function(e){ e.preventDefault(); self.katPick(k, o); } }); }),
           open: function(){ return; if (self.state.kq.field !== k) self.setState({ kq: {field:k, q:"", idx:0} }); },
+          // Lovro 18.12.: klik na praznu podkategoriju uz upisanu kategoriju odmah otvara njezine podkategorije.
+          klik: function(){ var g = self.state.f; if (k !== "podkat" || !g.kat || g.podkat || self.isLocked("podkat")) return; if (self.state.kq.field === "podkat" && (self.state.kq.forced || String(self.state.kq.q || "").trim().length >= 3)) return; self.setState({ kq: {field:"podkat", q:"", idx:0, forced: true} }); },
           type: function(e){ if (self.isLocked(k)) return; self.setState({ kq: {field:k, q:e.target.value, idx:0} }); },
           blur: function(){ setTimeout(function(){ if (self.state.kq.field === k && document.activeElement !== self.els[k]) self.setState({ kq: {field:"", q:"", idx:0} }); }, 150); },
           clear: function(e){ e.preventDefault(); if (self.isLocked(k)) { self.setField(k, ""); return; } var f2 = Object.assign({}, self.state.f); var s2 = Object.assign({}, self.state.src); f2[k] = ""; s2[k] = "human"; if (k === "kat" && !self.isLocked("podkat")) { f2.podkat = ""; s2.podkat = "human"; } self.setState({ f: f2, src: s2, kq: {field:"", q:"", idx:0} }); self.focus(k); },
