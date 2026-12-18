@@ -893,6 +893,18 @@ body:has(.root.lt){background:#f5f3ee}
     </div>
   </sc-if>
 
+  <sc-if value="{{ askOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: fixed; inset: 0; z-index: 50; background: rgba(5,9,20,.7); display: flex; align-items: center; justify-content: center;">
+      <div role="alertdialog" aria-label="Potvrda" style="width: 460px; max-width: 90vw; box-sizing: border-box; padding: 24px; border-radius: 14px; background: var(--k4); border: 1px solid var(--k14); box-shadow: 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px;">
+        <div style="font-size: 16px; line-height: 1.5; font-weight: 600;">{{ askTekst }}</div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button class="btn" onClick="{{ askNe }}">Ne</button>
+          <button class="{{ askDaCls }}" ref="{{ refAskDa }}" onClick="{{ askDa }}">{{ askDaTxt }}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
     <div style="position: fixed; inset: 0; z-index: 50; background: rgba(5,9,20,.7); display: flex; align-items: center; justify-content: center;">
       <div role="alertdialog" aria-label="Novi artikl" style="width: 460px; max-width: 90vw; box-sizing: border-box; padding: 24px; border-radius: 14px; background: var(--k4); border: 1px solid var(--k14); box-shadow: 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px;">
@@ -1139,14 +1151,14 @@ class Component extends DCLogic {
     if (typeof window !== "undefined" && window.NASLOVNICA) [2, 3, 4, 5].forEach(function(n){ var x = ex[n]; if (!x || !x.img) return;
       window.NASLOVNICA(Object.assign(rezPodaci(x), { kalk: id, sku: entry.sku, broj: n, cr: x.cr || slikaOkvir(x) })); });
   }
-  editSku(sku){
+  editSku(sku, kIdx){
     var r = this.state.db.filter(function(x){ return x.sku === sku; })[0];
     if (!r) { this.setState({ status: "Artikl " + sku + " nije u probnoj bazi.", kind: "info" }); return; }
     var f = emptyForm(); var src = {};
     BIB.forEach(function(k){ if (r[k]) { f[k] = r[k]; src[k] = "auto"; } });
     if (f.prod) f.prod = money(f.prod) + " €";
     this.go("upis");
-    this.setState({ more: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
+    this.setState({ more: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true, kIdx: kIdx }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
   }
   isLocked(k){ return !!(this.state.locks || {})[lockKey(k)]; }
   toggleLock(k){
@@ -1538,7 +1550,23 @@ class Component extends DCLogic {
     if (this.state.cover || this.state.from) return true;
     return BIB.some(function(k){ return !self.isLocked(k) && String(f[k] || "") !== String(e[k] || ""); }) || (!this.isLocked("kol") && String(f.kol || "1") !== "1");
   }
-  discard(){ if (!this.isDirty()) { this.setState({ status: "Nema ničega za odbaciti.", kind: "info" }); return; } this.reset("Upis odbačen. Kućice su ispražnjene, zaključane su ostale."); }
+  // Odbaci (Lovro 18.12.): prazna upisnica → učitaj prethodno upisani artikl ove kalkulacije (ponovni Odbaci ide još jedan unatrag);
+  // nepromijenjen učitani artikl → bez pitanja; inače pitanje prije odbacivanja.
+  askDa(){ var a = this.state.ask; this.setState({ ask: null }, function(){ if (a && a.da_) a.da_(); }); }
+  askNe(){ var a = this.state.ask; this.setState({ ask: null }, function(){ if (a && a.ne_) a.ne_(); }); }
+  editChanged(){ var from = this.state.from, f = this.state.f; if (!from || !from.edit) return true;
+    return BIB.some(function(k){ return k === "prod" ? money(f.prod) !== money(from.snap.prod) : String(f[k] || "") !== String(from.snap[k] || ""); }) || !!this.state.cover && !!this.state.cover.img || !!Object.keys(this.state.extras || {}).length; }
+  prevArtikl(){ var self = this; var K = this.state.kalks.filter(function(k){ return k.id === self.state.curK; })[0];
+    if (!K || K.status !== "Otvorena" || !K.items.length) return false;
+    var from = this.state.from; var i = from && from.edit && from.kIdx != null ? from.kIdx + 1 : 0;
+    if (i >= K.items.length) return false;
+    this.editSku(K.items[i].sku, i); return true; }
+  discard(){ var self = this; var from = this.state.from;
+    if (from && from.edit && !this.editChanged()) { if (!this.prevArtikl()) this.reset("Nema ranijeg artikla u ovoj kalkulaciji. Upisnica je prazna."); return; }
+    if (!this.isDirty()) { if (!this.prevArtikl()) this.setState({ status: "Nema ničega za odbaciti, a kalkulacija još nema upisanih artikala.", kind: "info" }); return; }
+    this.setState({ ask: { tekst: from && from.edit ? "Jeste li sigurni da želite odbaciti promjene artikla " + from.sku + "?" : "Jeste li sigurni da želite odbaciti ovaj upis?", da: "Da, odbaci", crveno: true,
+      da_: function(){ self.reset(from && from.edit ? "Promjene artikla " + from.sku + " odbačene." : "Upis odbačen. Kućice su ispražnjene, zaključane su ostale."); } } });
+    this.focus("askDa"); }
   missing(){
     var f = this.state.f;
     var req = ["naslov","autor","izdavac","mjesto","godina","str","uvez","format","stanje","kol","prod","kat"];
@@ -1546,16 +1574,18 @@ class Component extends DCLogic {
     return req.filter(function(k){ return !String(f[k] || "").trim(); });
   }
   missNo(){ var m = this.state.miss || []; this.setState({ miss: null }); this.focus(m[0] || "naslov"); }
-  missYes(){ this.setState({ miss: null }); this.save(true); }
+  missYes(){ var self = this; this.setState({ miss: null }, function(){ self.save(true); }); }
   save(skipMiss){
     if (this.state.more) this.setState({ more: false }); // Lovro 18.12.: spremanje zatvara Više
-    if (this.state.confirm || this.state.miss) return;
+    if (this.state.confirm || this.state.miss || this.state.ask) return;
+    if (this.state.from && this.state.from.edit && !this.editChanged()) { this.reset("Artikl " + this.state.from.sku + " bez izmjena. Nova upisnica."); return; }
     var pf = this.state.f.prod; if (num(pf) !== null && pf !== money(pf) + " €") { this.setState({ f: Object.assign({}, this.state.f, { prod: money(pf) + " €" }) }, this.save.bind(this)); return; }
     if (!this.state.f.stanje) { this.setState({ f: Object.assign({}, this.state.f, { stanje: "VD" }) }, this.save.bind(this)); return; }
     var errs = this.errors();
     if (errs.length) { this.setState({ tried: true, status: errs[0].msg, kind: "err" }); return; }
-    if (skipMiss !== true) { var mis = this.missing(); if (mis.length) { this.setState({ miss: mis, missMark: true, status: "Nisu popunjene kućice: " + mis.map(function(k){ return LABEL[k]; }).join(", ") + ".", kind: "err" }); this.focus("missYes"); return; } }
+    if (skipMiss !== true && skipMiss !== "da") { var mis = this.missing(); if (mis.length) { this.setState({ miss: mis, missMark: true, status: "Nisu popunjene kućice: " + mis.map(function(k){ return LABEL[k]; }).join(", ") + ".", kind: "err" }); this.focus("missYes"); return; } }
     var from = this.state.from; var f = this.state.f;
+    if (from && from.edit && skipMiss !== "da" && skipMiss !== true) { var self3 = this; this.setState({ ask: { tekst: "Jeste li sigurni da želite spremiti promjene artikla " + from.sku + "?", da: "Da, spremi", da_: function(){ self3.save("da"); } } }); this.focus("askDa"); return; }
     if (from && from.edit) {
       var self2 = this; var sku2 = from.sku;
       this.setState({ db: this.state.db.map(function(r){ return r.sku === sku2 ? Object.assign({}, r, f) : r; }), kalks: this.state.kalks.map(function(k){ return Object.assign({}, k, {items: k.items.map(function(a){ return a.sku === sku2 ? Object.assign({}, a, {naslov: f.naslov, autor: f.autor, stanje: f.stanje, prod: f.prod}) : a; })}); }) });
@@ -1734,6 +1764,11 @@ class Component extends DCLogic {
       scanHintText: st.cover ? "Klik skenira ponovo" : "Klik pokreće skener",
       toggleCrop: function(){ self.setState({ crop: !self.state.crop }); },
       onRootKey: function(e){
+        if (self.state.ask) {
+          if (e.key === "Enter") { e.preventDefault(); self.askDa(); }
+          else if (e.key === "Escape") { e.preventDefault(); self.askNe(); }
+          return;
+        }
         if (self.state.miss) {
           if (e.key === "Enter") { e.preventDefault(); self.missYes(); }
           else if (e.key === "Escape") { e.preventDefault(); self.missNo(); }
@@ -1766,6 +1801,8 @@ class Component extends DCLogic {
       },
       confirmOpen: !!st.confirm, confirmSku: st.confirm ? st.confirm.sku : "", confirmChanged: st.confirm ? st.confirm.changed : "",
       confirmYes: function(){ self.confirmYes(); },
+      askOpen: !!st.ask, askTekst: st.ask ? st.ask.tekst : "", askDaTxt: st.ask ? st.ask.da : "", askDaCls: "btn " + (st.ask && st.ask.crveno ? "red" : "pri"),
+      askDa: function(){ self.askDa(); }, askNe: function(){ self.askNe(); }, refAskDa: function(el){ self.els.askDa = el; },
       missOpen: !!st.miss, missList: st.miss ? st.miss.map(function(k){ return LABEL[k]; }).join(", ") : "",
       missYes: function(){ self.missYes(); }, missNo: function(){ self.missNo(); },
       refMissYes: function(el){ self.els.missYes = el; },
@@ -1806,7 +1843,7 @@ class Component extends DCLogic {
       finishKalk: function(){ var id = self.state.curK; var Kf = self.state.kalks.filter(function(x){ return x.id === id; })[0]; var used = []; (Kf ? Kf.items : []).forEach(function(a){ used.push(a.autor); (a.osobe || []).forEach(function(o){ used.push(o); }); }); var PA = Object.assign({}, self.state.pendAut || {}); var add = (PA[id] || []).filter(function(a){ return used.indexOf(a) >= 0; }); delete PA[id];
         var usedI = []; (Kf ? Kf.items : []).forEach(function(a){ usedI.push(a.izdavac); (a.izdavaci || []).forEach(function(o){ usedI.push(o); }); }); var PI = Object.assign({}, self.state.pendIzd || {}); var addI = (PI[id] || []).filter(function(a){ return usedI.indexOf(a) >= 0; }).map(function(a){ var r = self.state.db.filter(function(x){ return x.izdavac === a && x.mjesto; })[0]; var r2 = r ? null : self.state.db.filter(function(x){ return (x.izdMjesta || {})[a]; })[0]; return [a, r ? r.mjesto : (r2 ? r2.izdMjesta[a] : "")]; }); delete PI[id];
         self.setState({ pendAut: PA, autoriNovi: (self.state.autoriNovi || []).concat(add), pendIzd: PI, izdNovi: (self.state.izdNovi || []).concat(addI) }); self.setState({ kalks: self.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {status: "Završena"}) : k; }), status: "Kalkulacija " + id + " završena.", kind: "ok" }); },
-      kItems: K ? K.items.map(function(a, i){ var ce = !!(K.mine && K.status === "Otvorena"); var dbr = self.state.db.filter(function(r){ return r.sku === a.sku; })[0] || {}; return Object.assign({}, a, { prod: money(a.prod), kolN: a.kol || 1, multi: (a.kol || 1) > 1, rb: K.items.length - i, izd: a.izdavac || dbr.izdavac || "—", god: a.godina || dbr.godina || "", rowCls: "arow" + (ce ? " ed" : ""), hint: ce ? "Dvoklik za uređivanje" : "", stop: function(e){ if (e && e.stopPropagation) e.stopPropagation(); }, ini: initials(a.autor), thCls: "th sm c" + (a.c || 0), tagCls: "tag " + (a.tip === "novi artikl" ? "ext" : "baza"), canEdit: !!(K.mine && K.status === "Otvorena"), edit: function(){ if (!ce) return; self.editSku(a.sku); }, remove: function(){ self.ukloniStavku(K.id, i); } }); }) : [],
+      kItems: K ? K.items.map(function(a, i){ var ce = !!(K.mine && K.status === "Otvorena"); var dbr = self.state.db.filter(function(r){ return r.sku === a.sku; })[0] || {}; return Object.assign({}, a, { prod: money(a.prod), kolN: a.kol || 1, multi: (a.kol || 1) > 1, rb: K.items.length - i, izd: a.izdavac || dbr.izdavac || "—", god: a.godina || dbr.godina || "", rowCls: "arow" + (ce ? " ed" : ""), hint: ce ? "Dvoklik za uređivanje" : "", stop: function(e){ if (e && e.stopPropagation) e.stopPropagation(); }, ini: initials(a.autor), thCls: "th sm c" + (a.c || 0), tagCls: "tag " + (a.tip === "novi artikl" ? "ext" : "baza"), canEdit: !!(K.mine && K.status === "Otvorena"), edit: function(){ if (!ce) return; self.editSku(a.sku, i); }, remove: function(){ self.ukloniStavku(K.id, i); } }); }) : [],
       navBack: function(){ self.back(); },
       navFwd: function(){ self.forward(); },
       navReload: function(){ var g = self.state.f; var dirty = !!(g.isbn || g.naslov || g.prod); if (dirty && !self.state.reloadAsk) { self.setState({ reloadAsk: true, status: "Ima nespremljenih podataka. Kliknite Osvježi još jednom za potvrdu (podaci će se izgubiti).", kind: "warn" }); return; } self.setState({ reloadAsk: false }); self.reset("Stranica osvježena."); },
