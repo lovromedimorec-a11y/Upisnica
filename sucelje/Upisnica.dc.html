@@ -570,10 +570,10 @@ body:has(.root.lt){background:#f5f3ee}
               </div>
             </sc-for>
             <div><button type="button" class="btn sm" tabIndex="-1" onClick="{{ mv.addOsoba }}">+ Dodaj</button></div>
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
-              <input type="checkbox" checked="{{ mv.otpis }}" onChange="{{ mv.onOtpis }}" tabIndex="-1" style="width: 16px; height: 16px; accent-color: var(--k31);">
-              Otpis iz knjižnice
-            </label>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;">
+              <input type="checkbox" checked="{{ mv.otpis }}" onChange="{{ mv.onOtpis }}" tabIndex="-1" aria-label="Otpis iz knjižnice" style="width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--k31);">
+              <span>Otpis iz knjižnice</span>
+            </div>
             <div class="mrow">
               <label class="lab" for="m-akc">Akcijska cijena</label>
               <input id="m-akc" class="in" value="{{ mv.akcija }}" onChange="{{ mv.onAkcija }}" onBlur="{{ mv.onAkcijaBlur }}" placeholder="0,00 €" inputMode="decimal">
