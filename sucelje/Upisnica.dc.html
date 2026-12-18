@@ -300,10 +300,10 @@ body:has(.root.lt){background:#f5f3ee}
                     <span style="flex: 1 1 auto; min-width: 0; display: block;">
                       <span class="sg-t" style="display: block;">{{ it.naslov }}</span>
                       <span class="sg-s" style="display: block;">{{ it.line2 }}</span>
-                      <span class="sg-s" style="display: block;">{{ it.line3 }}</span>
-                      <span class="sg-raz" style="display: block;">{{ it.razTxt }}</span>
+                      <sc-if value="{{ it.line3 }}" hint-placeholder-val="{{ false }}"><span class="sg-s" style="display: block;">{{ it.line3 }}</span></sc-if>
+                      <sc-if value="{{ it.razTxt }}" hint-placeholder-val="{{ false }}"><span class="sg-raz" style="display: block;">{{ it.razTxt }}</span></sc-if>
                     </span>
-                    <span class="{{ it.tagCls }}">{{ it.tag }}</span>
+                    <sc-if value="{{ it.tag }}" hint-placeholder-val="{{ false }}"><span class="{{ it.tagCls }}">{{ it.tag }}</span></sc-if>
                   </button>
                 </sc-for>
               </div>
@@ -1076,6 +1076,8 @@ function sliciaNaslovnice(r, source){
   if (source === "baza") return typeof window !== "undefined" && window.ISBN && r.sku ? "/naslovnice/" + r.sku + ".jpg" : "";
   var d = digits(r.isbn); return d.length >= 10 ? "https://covers.openlibrary.org/b/isbn/" + d + "-M.jpg?default=false" : "";
 }
+// Drugi redak izbornika s knjigama (Lovro 18.12.): autor · izdavač · godina · uvez · str., a na kraju oznaka (šifra, ISBN, izvor).
+function knjigaRed(r, kraj){ r = r || {}; return [r.autor, r.izdavac, r.godina, r.uvez || r.oblik, r.str ? r.str + " str." : ""].concat(kraj || []).filter(Boolean).join(" · "); }
 function initials(a){ var p = String(a||"").split(",")[0].trim(); return p ? p.slice(0,2).toUpperCase() : "?"; }
 // Kalkulacija ne pripada ni djelatniku ni računalu (Lovro 18.12.): svaku otvorenu može nastaviti bilo tko; čija je, zna se po nazivu kalkulacije.
 function curUser(){ return ""; }
@@ -1185,9 +1187,9 @@ class Component extends DCLogic {
   }
   item(r, source, i){
     return { r: r, source: source, naslov: r.naslov, ini: initials(r.autor),
-      line2: [r.autor, r.izdavac].filter(Boolean).join(" · "),
-      line3: [r.mjesto, r.godina, r.str ? r.str + " str." : "", r.format, r.isbn ? "ISBN " + r.isbn : "bez ISBN-a"].filter(Boolean).join(" · "),
-      tag: source === "baza" ? ("Šifra " + r.sku + " · zaliha " + r.kol + (r.kalk != null && (this.state.kalks || []).some(function(k){ return k.id === r.kalk && k.status === "Otvorena"; }) ? " · u otvorenoj kalkulaciji br. " + r.kalk : "")) : source, c: r.c || 0, img: sliciaNaslovnice(r, source) };
+      line2: knjigaRed(r, [r.isbn ? "ISBN " + r.isbn : "", source === "baza" ? r.sku : source]),
+      line3: source === "baza" ? ["zaliha " + r.kol, r.kalk != null && (this.state.kalks || []).some(function(k){ return k.id === r.kalk && k.status === "Otvorena"; }) ? "u otvorenoj kalkulaciji br. " + r.kalk : ""].filter(Boolean).join(" · ") : "",
+      tag: "", c: r.c || 0, img: sliciaNaslovnice(r, source) };
   }
   langOf(t){
     var s0 = String(t || "");
@@ -1283,12 +1285,14 @@ class Component extends DCLogic {
     var q = norm(v);
     if (q.length < 3) return {open:false, field:"", items:[], idx:0};
     var self = this;
-    var hits = this.state.db.filter(function(r){ return norm(r.naslov).indexOf(q) >= 0; });
+    // Lovro 18.12.: ako je autor već upisan, nude se samo naslovi tog autora (glavni autor ili osoba iz panela Više).
+    var au = norm(this.state.f.autor || "");
+    var hits = this.state.db.filter(function(r){ return norm(r.naslov).indexOf(q) >= 0 && (!au || norm(r.autor) === au || (r.osobe || []).some(function(o){ return norm(o) === au; })); });
     hits.sort(function(a,b){ var sa = norm(a.naslov).indexOf(q) === 0 ? 0 : 1, sb = norm(b.naslov).indexOf(q) === 0 ? 0 : 1; return sa - sb; });
     hits = hits.slice(0, 10);
     var items = hits.map(function(r){ return self.item(r, "baza"); });
     items.push({ action: "ext", r: null, source: "akcija", naslov: "Traži u NSK, KGZ i vanjskim bazama →", ini: "⌕", line2: "Pretraga po naslovu" + (this.state.f.autor ? " i autoru" : " (upišite i autora za točniji popis)"), line3: "Domaći naslovi: NSK i KGZ · engleski: Google Books i Open Library · ništa se ne upisuje bez Entera", tag: "vanjske baze", c: 0 });
-    return {open:true, field:"naslov", q: q, items: items, idx:0, head: hits.length ? (hits.length + (hits.length === 1 ? " artikl" : " artikala") + " u bazi") : "Nema u bazi"};
+    return {open:true, field:"naslov", q: q, items: items, idx:0, head: (hits.length ? (hits.length + (hits.length === 1 ? " artikl" : " artikala") + " u bazi") : "Nema u bazi") + (au ? " · samo autor " + this.state.f.autor : "")};
   }
   odrediKategoriju(){
     // Žaruljica uz Kategoriju (Lovro 17.12.): odmah upisuje kategoriju i podkategoriju (oznaka „auto”), djelatnik ispravi ako treba.
@@ -1367,10 +1371,10 @@ class Component extends DCLogic {
       var items = oc.map(function(o, i){
         var r = o.r, rk = Object.keys(o.raz);
         return { r: r, source: r.src, isbnSamo: true, raz: o.raz, naslov: r.naslov, ini: initials(r.autor), c: i % 5, img: sliciaNaslovnice(r, r.src),
-          line2: [r.autor, r.izdavac, r.mjesto, r.godina, r.str ? r.str + " str." : "", r.oblik].filter(Boolean).join(" · "),
-          line3: "ISBN " + r.isbn,
+          line2: knjigaRed(r, ["ISBN " + r.isbn, r.src]),
+          line3: "",
           razTxt: rk.length ? "≠ " + rk.map(function(k){ return NAZ[k] + " " + o.raz[k]; }).join(" · ") : "✓ poklapa se s upisom",
-          tag: r.src };
+          tag: "" };
       });
       self.setState({ sug: { open: true, field: "isbn", items: items, idx: 0, head: oc.length + (oc.length === 1 ? " izdanje" : " izdanja") + eTxt + " · najbolje poklapanje prvo · upisuje se samo ISBN" }, status: "Odaberite izdanje; narančasto su podaci koji se razlikuju od vašeg upisa." + (grTxt ? " (Nedostupno: " + grTxt + ")" : ""), kind: "info" });
       self.focus("isbn");
@@ -1634,7 +1638,7 @@ class Component extends DCLogic {
     var s = st.sug;
     var sq = s.q || "";
     var sugItems = s.items.map(function(it, i){ var txt = String(it.naslov || ""); var ix = (sq && !it.action) ? norm(txt).indexOf(sq) : -1; var hl = ix >= 0 ? { hlA: txt.slice(0, ix), hlB: txt.slice(ix, ix + sq.length), hlC: txt.slice(ix + sq.length), hasHl: true } : { hlA: txt, hlB: "", hlC: "", hasHl: false };
-      var meta = it.action ? (s.field === "naslov" ? String(it.line2 || "") : "") : (s.field === "naslov" ? (it.r ? [it.r.autor, it.r.izdavac, it.r.godina, it.r.uvez, it.r.str ? it.r.str + " str." : ""] : [String(it.line2 || "")]).concat([it.source === "baza" && it.r ? it.r.sku : it.source]).filter(Boolean).join(" · ") : (it.line2 || ""));
+      var meta = it.action ? (s.field === "naslov" ? String(it.line2 || "") : "") : (s.field === "naslov" ? (it.r ? knjigaRed(it.r, [it.source === "baza" ? it.r.sku : it.source]) : String(it.line2 || "")) : (it.line2 || ""));
       var th = s.field === "naslov" && !it.action;
       return Object.assign({}, it, hl, { meta: meta, hasTh: th, lcls: "sgl" + (th ? " wth" : "") + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), cls: "sg-i" + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), thCls: "th c" + it.c, imgErr: function(e){ e.target.style.display = "none"; }, tagCls: "tag " + (it.source === "baza" ? "baza" : "ext"), pick: function(e){ e.preventDefault(); self.pick(i); } }); });
     var kindCls = {ok:"st-ok", err:"st-err", info:"st-info", warn:"st-warn"};
