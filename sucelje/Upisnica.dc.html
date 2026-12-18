@@ -1645,7 +1645,7 @@ class Component extends DCLogic {
             else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); self.katPick(k, L[i]); }
             else if (e.key === "ArrowRight" && k === "kat" && L[i] && subsOf(L[i].code).length && (e.target.selectionStart || 0) >= String(e.target.value).length) { e.preventDefault(); self.katPick(k, L[i]); }
             else if (e.key === "Escape") { e.preventDefault(); self.setState({ kq: {field:"", q:"", idx:0} }); e.target.blur(); }
-            else if (e.key === "Tab" && !e.shiftKey && self.state.kq.moved && L[i]) { e.preventDefault(); self.katPick(k, L[i]); } // Lovro 18.12.: Tab preuzima stavku označenu strelicama
+            else if (e.key === "Tab" && !e.shiftKey && L[i]) { e.preventDefault(); self.katPick(k, L[i]); } // Lovro 18.12.: kategorija i podkategorija uvijek se popunjavaju, pa Tab uvijek preuzima označenu stavku
             else if (e.key === "Tab" && !e.shiftKey && String(self.state.kq.q || "").trim() && L.length === 1) { e.preventDefault(); self.katPick(k, L[0]); }
             else if (e.key === "Tab") { self.setState({ kq: {field:"", q:"", idx:0} }); }
           } };
