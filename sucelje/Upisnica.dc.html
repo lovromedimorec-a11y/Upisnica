@@ -1087,8 +1087,12 @@ class Component extends DCLogic {
     // Kad fokus padne na body (npr. kliknuti gumb nestane iz prikaza), tipke ne stižu do korijena; prosljeđujemo ih (Esc u Indeksima, Lovro 17.12.)
     this._docKey = function(e){ if (e.defaultPrevented) return; var t = e.target; if (t && t !== document.body && t !== document.documentElement) return; var v = self.renderVals(); if (v && v.onRootKey) v.onRootKey(e); };
     document.addEventListener("keydown", this._docKey);
+    // Izbornici prijedloga (Lovro 18.12.): strelice gore/dolje pomiču označenu stavku, a popis se pomiče za njom da ostane vidljiva.
+    this._sgKey = function(e){ if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "PageDown" && e.key !== "PageUp" && e.key !== "Home" && e.key !== "End") return;
+      setTimeout(function(){ var it = document.querySelectorAll(".sg .on, .sg .sgl.on, .sg .sg-i.on"); for (var i = 0; i < it.length; i++) { if (it[i].scrollIntoView) it[i].scrollIntoView({ block: "nearest" }); } }, 0); };
+    document.addEventListener("keydown", this._sgKey, true);
   }
-  componentWillUnmount(){ if (this._docKey) document.removeEventListener("keydown", this._docKey); }
+  componentWillUnmount(){ if (this._docKey) document.removeEventListener("keydown", this._docKey); if (this._sgKey) document.removeEventListener("keydown", this._sgKey, true); }
   kalk(){ var id = this.state.curK; return this.state.kalks.filter(function(k){ return k.id === id; })[0] || null; }
   go(view, curK, msg){
     var st = this.state; var cur = {view: st.view, curK: st.curK};
@@ -1630,7 +1634,7 @@ class Component extends DCLogic {
           open: function(){ return; if (self.state.kq.field !== k) self.setState({ kq: {field:k, q:"", idx:0} }); },
           type: function(e){ if (self.isLocked(k)) return; self.setState({ kq: {field:k, q:e.target.value, idx:0} }); },
           blur: function(){ setTimeout(function(){ if (self.state.kq.field === k && document.activeElement !== self.els[k]) self.setState({ kq: {field:"", q:"", idx:0} }); }, 150); },
-          clear: function(e){ e.preventDefault(); self.setField(k, ""); if (k === "kat") self.setField("podkat", ""); },
+          clear: function(e){ e.preventDefault(); if (self.isLocked(k)) { self.setField(k, ""); return; } var f2 = Object.assign({}, self.state.f); var s2 = Object.assign({}, self.state.src); f2[k] = ""; s2[k] = "human"; if (k === "kat" && !self.isLocked("podkat")) { f2.podkat = ""; s2.podkat = "human"; } self.setState({ f: f2, src: s2, kq: {field:"", q:"", idx:0} }); self.focus(k); },
           key: function(e){ var kq0 = self.state.kq; if (!(kq0.field === k && (String(kq0.q || "").trim().length >= 3 || kq0.forced))) { if (e.key === "Escape") { e.preventDefault(); self.setState({ kq: {field:"", q:"", idx:0} }); } return; } var L = self.katList(k, self.state.kq.q); var i = Math.min(self.state.kq.idx, Math.max(L.length - 1, 0));
             if (e.key === "ArrowDown") { e.preventDefault(); self.setState({ kq: Object.assign({}, self.state.kq, {idx: Math.min(i + 1, L.length - 1)}) }); }
             else if (e.key === "ArrowUp") { e.preventDefault(); self.setState({ kq: Object.assign({}, self.state.kq, {idx: Math.max(i - 1, 0)}) }); }
