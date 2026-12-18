@@ -2234,7 +2234,7 @@ class Component extends DCLogic {
     var cm1s = (st.slot || 1) === 1 ? st.cmode : (st.cmode1 || null);
     var pokaziSken = function(back){
       if (self._tok !== tok) return;
-      self.setState({ scan: null, ocr: false, ocrSken: Object.assign(back, { cr: null, polja: [] }), slot: "O", cmode: "ocrcrop", cstart: null, mouse: null, slob: null, status: "Stražnja korica skenirana. " + uputaReza({ slot: "O" }, back, "korice") + " (gumb Izreži: rez iz kuta · Enter ili Esc: bez reza).", kind: "ok" });
+      self.setState({ scan: null, ocr: false, ocrSken: Object.assign(back, { cr: null, polja: [] }), slot: "O", cmode: "ocrcrop", cstart: null, mouse: null, slob: null, status: "Stražnja korica skenirana. " + uputaReza({ slot: "O" }, back, "korice") + " (gumb Izreži: rez iz kuta · Esc: bez reza).", kind: "ok" });
     };
     var greska = function(err){
       self.setState({ scan: null, ocr: false, slot: 1, cmode: cm1s, status: (err && err.prekinuto) ? "Skeniranje prekinuto." : ((err && err.message) || "Skeniranje nije uspjelo."), kind: (err && err.prekinuto) ? "info" : "warn" });
@@ -2268,7 +2268,7 @@ class Component extends DCLogic {
       var a = st.cstart || kutA(o);
       var r = { x0: Math.min(a.x, p.x), y0: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) };
       if (r.w < 3 || r.h < 3) { this.setState({ status: "Rez je premalen. Kliknite " + kutK(o) + " kut korice.", kind: "warn" }); return; }
-      this.oSet({ cr: r }); this.setState({ cstart: null, cmode: "ocr", mouse: null, status: "Izrezano. Označite polje teksta: kliknite jedan kut, zatim suprotni. Enter: cijela korica · Esc: prvotni sken.", kind: "ok" });
+      this.oSet({ cr: r }); this.setState({ cstart: null, cmode: "ocr", mouse: null, status: "Izrezano. Označite polje teksta: kliknite jedan kut, zatim suprotni · Esc: prvotni sken.", kind: "ok" });
       return;
     }
     if (!st.cstart) { this.setState({ cmode: "ocr", cstart: p, status: "Kliknite suprotni kut polja. Esc poništava prvi kut.", kind: "info" }); return; }
@@ -2294,12 +2294,7 @@ class Component extends DCLogic {
       else this.ocrZatvori("OCR zatvoren.");
       return true;
     }
-    if (k === "Enter") {
-      if (st.cmode === "ocrcrop" && !o.cr) { this.setState({ cmode: "ocr", cstart: null, status: "Bez reza. Označite polje teksta: kliknite jedan kut, zatim suprotni. Enter: cijeli sken.", kind: "info" }); return true; }
-      // Lovro 18.12.: kad je već označeno barem jedno polje, Enter potvrđuje odabrano i završava označavanje; dalje Enter radi u Opisu.
-      if ((o.polja || []).length && !st.cstart) { var np = o.polja.length; this.setState({ cmode: null, mouse: null, status: "OCR potvrđen: " + np + (np === 1 ? " polje ostaje označeno" : " polja ostaju označena") + ", tekst je u Opisu. Enter sada radi u Opisu.", kind: "ok" }); setTimeout(function(){ var el = document.getElementById("f-opis"); if (el) { el.focus(); var L = el.value.length; el.setSelectionRange(L, L); el.scrollTop = el.scrollHeight; } }, 30); return true; }
-      this.ocrPodrucje(o.cr || (o.img ? slikaOkvir(o) : { x0: 0, y0: 0, w: SW, h: SH })); return true;
-    }
+    // Lovro 18.12.: Enter u OCR-u ne radi ništa (nema OCR-a cijelog skena), pa uvijek ostaje za pisanje u Opisu.
     return false;
   }
   ocrPodrucje(rect, q){
