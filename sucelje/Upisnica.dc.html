@@ -136,6 +136,9 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 .sgl-x{flex:1 1 auto;min-width:0;font-size:13px;color:var(--k25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sgl.act{color:var(--k17);font-weight:600}
 .sgl.wth{align-items:center;padding:6px 14px}
+.sgl-2{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sgl-2 .sgl-m{font-weight:700}
+.sgl-2 .sgl-x{text-align:left;flex:0 0 auto}
 .th{position:relative;overflow:hidden}
 .th .thi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--k11)}
 .th.th-s{flex:0 0 30px;width:30px;height:42px;font-size:11px}
@@ -276,7 +279,7 @@ body:has(.root.lt){background:#f5f3ee}
             <sc-if value="{{ naslovSugOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="sg sgx" role="listbox" aria-label="Artikli istog naslova" style="width: 100%;">
                   <sc-for list="{{ sugItems }}" as="it" hint-placeholder-count="4">
-                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}<sc-if value="{{ it.img }}" hint-placeholder-val="{{ false }}"><img class="thi" src="{{ it.img }}" alt="" loading="lazy" onError="{{ it.imgErr }}"></sc-if></span></sc-if><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
+                    <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><sc-if value="{{ it.hasTh }}" hint-placeholder-val="{{ true }}"><span class="{{ it.thCls }} th-s">{{ it.ini }}<sc-if value="{{ it.img }}" hint-placeholder-val="{{ false }}"><img class="thi" src="{{ it.img }}" alt="" loading="lazy" onError="{{ it.imgErr }}"></sc-if></span></sc-if><span class="sgl-2"><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></span></button>
                   </sc-for>
                 </div>
               </sc-if>
@@ -1631,7 +1634,7 @@ class Component extends DCLogic {
     var s = st.sug;
     var sq = s.q || "";
     var sugItems = s.items.map(function(it, i){ var txt = String(it.naslov || ""); var ix = (sq && !it.action) ? norm(txt).indexOf(sq) : -1; var hl = ix >= 0 ? { hlA: txt.slice(0, ix), hlB: txt.slice(ix, ix + sq.length), hlC: txt.slice(ix + sq.length), hasHl: true } : { hlA: txt, hlB: "", hlC: "", hasHl: false };
-      var meta = it.action ? "" : (s.field === "naslov" ? [String(it.line2 || ""), it.r ? it.r.godina : "", it.source === "baza" ? ("šifra " + it.r.sku) : it.source].filter(Boolean).join(" · ") : (it.line2 || ""));
+      var meta = it.action ? (s.field === "naslov" ? String(it.line2 || "") : "") : (s.field === "naslov" ? (it.r ? [it.r.autor, it.r.izdavac, it.r.godina, it.r.uvez, it.r.str ? it.r.str + " str." : ""] : [String(it.line2 || "")]).concat([it.source === "baza" && it.r ? ("šifra " + it.r.sku) : it.source]).filter(Boolean).join(" · ") : (it.line2 || ""));
       var th = s.field === "naslov" && !it.action;
       return Object.assign({}, it, hl, { meta: meta, hasTh: th, lcls: "sgl" + (th ? " wth" : "") + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), cls: "sg-i" + (it.action ? " act" : "") + (i === s.idx ? " on" : ""), thCls: "th c" + it.c, imgErr: function(e){ e.target.style.display = "none"; }, tagCls: "tag " + (it.source === "baza" ? "baza" : "ext"), pick: function(e){ e.preventDefault(); self.pick(i); } }); });
     var kindCls = {ok:"st-ok", err:"st-err", info:"st-info", warn:"st-warn"};
