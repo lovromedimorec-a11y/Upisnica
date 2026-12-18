@@ -93,7 +93,7 @@ kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(
 .morep{min-height:468px;width:max(293px,calc((900px - 272px) * .7));box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:6px;background:var(--k1);border:1px solid var(--k9);overflow:auto;height:calc(900px - 222px)}
 .mrow{display:grid;grid-template-columns:1fr 130px;align-items:center;gap:10px}
 .mrow .lab{margin:0}
-.mrow3{display:grid;grid-template-columns:128px 1fr 32px;align-items:center;gap:8px}
+.mrow3{display:grid;grid-template-columns:112px 1fr 32px;align-items:center;gap:8px}
 .mrow3 .in{height:34px;min-width:0}
 .mrow .in{height:36px}
 .mnote{font-size:12px;color:var(--k26);line-height:1.4}
@@ -545,52 +545,35 @@ body:has(.root.lt){background:#f5f3ee}
           <div class="morep">
             <div style="font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26);">PODACI O KNJIZI</div>
             <sc-for list="{{ mv.osobe }}" as="o" hint-placeholder-count="1">
-              <div class="mrow3">
+              <div class="mrow3" style="{{ o.gridSt }}">
                 <select class="in" value="{{ o.uloga }}" onChange="{{ o.onUloga }}" aria-label="Uloga">
                   <option value="Autor">Autor</option>
                   <option value="Prevoditelj">Prevoditelj</option>
                   <option value="Ilustrator">Ilustrator</option>
                   <option value="Urednik">Urednik</option>
+                  <option value="Izdavač">Izdavač</option>
                 </select>
                 <div style="position: relative; min-width: 0;">
-                  <input class="{{ o.cls }}" value="{{ o.val }}" onChange="{{ o.onIn }}" onKeyDown="{{ o.onKey }}" onBlur="{{ o.onBlur }}" placeholder="Prezime, Ime" autocomplete="off" aria-label="Ime osobe">
+                  <input class="{{ o.cls }}" value="{{ o.val }}" onChange="{{ o.onIn }}" onKeyDown="{{ o.onKey }}" onBlur="{{ o.onBlur }}" placeholder="{{ o.ph }}" autocomplete="off" aria-label="Ime">
                   <sc-if value="{{ o.sugOpen }}" hint-placeholder-val="{{ false }}">
-                    <div class="sg sgx" role="listbox" aria-label="Osobe" style="width: 100%; min-width: 260px;">
+                    <div class="sg sgx" role="listbox" aria-label="Prijedlozi" style="width: 100%; min-width: 260px;">
                       <sc-for list="{{ o.sug }}" as="it" hint-placeholder-count="3">
                         <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
                       </sc-for>
                     </div>
                   </sc-if>
                 </div>
+                <sc-if value="{{ o.izd }}" hint-placeholder-val="{{ false }}">
+                  <input id="{{ o.mjId }}" class="{{ o.mjCls }}" value="{{ o.mj }}" onChange="{{ o.onMj }}" placeholder="Mjesto" autocomplete="off" aria-label="Mjesto izdavača">
+                </sc-if>
                 <button type="button" class="btn sm" tabIndex="-1" onClick="{{ o.del }}" title="Ukloni redak" aria-label="Ukloni redak">×</button>
               </div>
             </sc-for>
-            <div><button type="button" class="btn sm" tabIndex="-1" onClick="{{ mv.addOsoba }}">+ Dodaj osobu</button></div>
-            <div class="mnote">{{ mv.osobeNote }}</div>
-            <sc-for list="{{ mv.izd }}" as="o" hint-placeholder-count="0">
-              <div class="mrow3" style="grid-template-columns: 64px minmax(0,1fr) 96px 32px;">
-                <div class="lab" style="align-self: center; margin: 0;">Izdavač</div>
-                <div style="position: relative; min-width: 0;">
-                  <input class="{{ o.cls }}" value="{{ o.val }}" onChange="{{ o.onIn }}" onKeyDown="{{ o.onKey }}" onBlur="{{ o.onBlur }}" placeholder="Suizdavač" autocomplete="off" aria-label="Suizdavač">
-                  <sc-if value="{{ o.sugOpen }}" hint-placeholder-val="{{ false }}">
-                    <div class="sg sgx" role="listbox" aria-label="Izdavači" style="width: 100%; min-width: 260px;">
-                      <sc-for list="{{ o.sug }}" as="it" hint-placeholder-count="3">
-                        <button type="button" tabIndex="-1" class="{{ it.lcls }}" onMouseDown="{{ it.pick }}"><span class="sgl-m">{{ it.hlA }}<sc-if value="{{ it.hasHl }}" hint-placeholder-val="{{ true }}"><mark>{{ it.hlB }}</mark></sc-if>{{ it.hlC }}</span><span class="sgl-x">{{ it.meta }}</span></button>
-                      </sc-for>
-                    </div>
-                  </sc-if>
-                </div>
-                <input id="{{ o.mjId }}" class="{{ o.mjCls }}" value="{{ o.mj }}" onChange="{{ o.onMj }}" placeholder="Mjesto" autocomplete="off" aria-label="Mjesto suizdavača">
-                <button type="button" class="btn sm" tabIndex="-1" onClick="{{ o.del }}" title="Ukloni redak" aria-label="Ukloni redak">×</button>
-              </div>
-            </sc-for>
-            <div><button type="button" class="btn sm" tabIndex="-1" onClick="{{ mv.addIzd }}">+ Dodaj izdavača</button></div>
-            <div class="mnote">{{ mv.izdNote }}</div>
+            <div><button type="button" class="btn sm" tabIndex="-1" onClick="{{ mv.addOsoba }}">+ Dodaj</button></div>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
               <input type="checkbox" checked="{{ mv.otpis }}" onChange="{{ mv.onOtpis }}" tabIndex="-1" style="width: 16px; height: 16px; accent-color: var(--k31);">
               Otpis iz knjižnice
             </label>
-            <div class="mnote">Knjiga koju je knjižnica otpisala (pečat, držač kartice, naljepnica). Na webshopu se u kutu slike artikla prikazuje virtualni pečat „Otpis iz knjižnice”.</div>
             <div class="mrow">
               <label class="lab" for="m-akc">Akcijska cijena</label>
               <input id="m-akc" class="in" value="{{ mv.akcija }}" onChange="{{ mv.onAkcija }}" onBlur="{{ mv.onAkcijaBlur }}" placeholder="0,00 €" inputMode="decimal">
@@ -608,9 +591,8 @@ body:has(.root.lt){background:#f5f3ee}
               <label class="lab" for="m-tez">Težina (g)</label>
               <input id="m-tez" class="{{ mv.tezCls }}" value="{{ mv.tez }}" onChange="{{ mv.onTez }}" inputMode="numeric">
             </div>
-            <div class="mnote">{{ mv.note }}</div>
             <div style="margin-top: 6px;">
-              <div class="lab">Ključne riječi <span style="font-weight: 500; color: var(--k26);">· AI, iz naslova, autora i kategorije</span></div>
+              <div class="lab">Ključne riječi</div>
               <div class="kwbox">
                 <sc-for list="{{ mv.kws }}" as="w" hint-placeholder-count="5">
                   <span class="kw">{{ w.t }}<button type="button" tabIndex="-1" onClick="{{ w.del }}" aria-label="Ukloni ključnu riječ">×</button></span>
@@ -619,15 +601,14 @@ body:has(.root.lt){background:#f5f3ee}
               </div>
             </div>
             <div class="macc">
-              <div style="font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26); margin-bottom: 8px;">ZA RAČUNOVODSTVO · postavlja sustav</div>
+              <div style="font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; color: var(--k26); margin-bottom: 8px;">ZA RAČUNOVODSTVO</div>
               <div class="mkv"><span>Porez</span><b>{{ mv.porez }}</b></div>
               <div class="mkv"><span>KPD 2025</span><b>{{ mv.kpd }}</b></div>
             </div>
             <div>
-              <div class="lab">Info kutak <span style="font-weight: 500; color: var(--k26);">· vidljivo samo administratorima, ne ide na web</span></div>
-              <textarea class="in" style="width: 100%; min-height: 64px; resize: vertical; box-sizing: border-box; padding: 8px; font: inherit;" value="{{ mv.info }}" onChange="{{ mv.onInfo }}" placeholder="npr. otkupljeno uz kolekciju, provjeriti cijenu, rezervirano za kupca…"></textarea>
+              <div class="lab">Info kutak</div>
+              <textarea class="in" style="width: 100%; min-height: 64px; resize: vertical; box-sizing: border-box; padding: 8px; font: inherit;" value="{{ mv.info }}" onChange="{{ mv.onInfo }}"></textarea>
             </div>
-            <div style="margin-top: auto; font-size: 12px; color: var(--k26);">Esc ili „Skener” vraća okvir skenera. Izmjene vrijede samo za ovaj artikl.</div>
           </div>
         </sc-if>
       </div>
@@ -1508,13 +1489,14 @@ class Component extends DCLogic {
   create(){
     var f = this.state.f; var sku = String(this.state.nextSku).padStart(6, "0");
     var kn = parseInt(f.kol, 10) || 1; var mx = this.state.mx || {};
-    var surad = (mx.osobe || []).filter(function(o){ return String(o.ime || "").trim(); }).map(function(o){ return { uloga: o.uloga, ime: fmtAutor(String(o.ime).trim()) }; });
+    var surad = (mx.osobe || []).filter(function(o){ return o.uloga !== "Izdavač" && String(o.ime || "").trim(); }).map(function(o){ return { uloga: o.uloga, ime: fmtAutor(String(o.ime).trim()) }; });
     var osobe = surad.map(function(o){ return o.ime; });
     var AIc = this.authorIndex().cnt; var newO = osobe.filter(function(o){ return !Object.keys(AIc).some(function(a){ return norm(a) === norm(o); }); });
     if (newO.length) { var PA = Object.assign({}, this.state.pendAut || {}); PA[this.state.curK] = (PA[this.state.curK] || []).concat(newO); this.setState({ pendAut: PA }); }
     // Suizdavači iz panela Više (Lovro 18.12.): isti indeks kao Izdavač, novi se indeksiraju kad se kalkulacija završi.
-    var izdavaci = (mx.izdavaci || []).map(function(o){ return String(o.ime || "").replace(/\s+/g, " ").trim(); }).filter(function(o, i, a){ return o && norm(o) !== norm(f.izdavac) && a.indexOf(o) === i; });
-    var izdMjesta = {}; (mx.izdavaci || []).forEach(function(o){ var n = String(o.ime || "").replace(/\s+/g, " ").trim(); var m = String(o.mjesto || "").trim(); if (n && m && izdavaci.indexOf(n) >= 0) izdMjesta[n] = m; });
+    var izdRedci = (mx.osobe || []).filter(function(o){ return o.uloga === "Izdavač"; }); // redci uloge Izdavač u Podacima o knjizi (Lovro 18.12.)
+    var izdavaci = izdRedci.map(function(o){ return String(o.ime || "").replace(/\s+/g, " ").trim(); }).filter(function(o, i, a){ return o && norm(o) !== norm(f.izdavac) && a.indexOf(o) === i; });
+    var izdMjesta = {}; izdRedci.forEach(function(o){ var n = String(o.ime || "").replace(/\s+/g, " ").trim(); var m = String(o.mjesto || "").trim(); if (n && m && izdavaci.indexOf(n) >= 0) izdMjesta[n] = m; });
     var IIc = this.izdIndex().cnt; var newI = izdavaci.filter(function(o){ return !Object.keys(IIc).some(function(a){ return norm(a) === norm(o); }); });
     if (newI.length) { var PI0 = Object.assign({}, this.state.pendIzd || {}); PI0[this.state.curK] = (PI0[this.state.curK] || []).concat(newI); this.setState({ pendIzd: PI0 }); }
     var rec = Object.assign({}, f, { sku: sku, kol: kn, c: (this.state.nextSku % 5), kalk: this.state.curK, osobe: osobe, suradnici: surad, izdavaci: izdavaci, izdMjesta: izdMjesta, otpis: !!mx.otpis, akcija: mx.akcija || "", info: mx.info || "" });
@@ -2057,23 +2039,39 @@ class Component extends DCLogic {
     var kws = st.kw || autoKw;
     var K = this.kalk(); var dob = K ? K.dob : "Građani"; var rab = f.stanje !== "N" && dob !== "Ex libris";
     var AIo = this.authorIndex();
+    // Podaci o knjizi (Lovro 18.12.): jedan popis redaka „uloga + ime”; uloga Izdavač radi kao Izdavač i Mjesto u Upisnici.
+    var IIo = this.izdIndex();
     var rows = (mx.osobe && mx.osobe.length) ? mx.osobe : [{ uloga: "Autor", ime: "" }];
     var setRow = function(i, patch){ var a = ((self.state.mx || {}).osobe && self.state.mx.osobe.length ? self.state.mx.osobe : rows).slice(); a[i] = Object.assign({}, a[i], patch); setMx("osobe", a); };
-    var novi = [];
-    var osobe = rows.map(function(o, i){ var v = o.ime || ""; var nv = norm(v); var known = !v || Object.keys(AIo.cnt).some(function(a){ return norm(a) === nv; }); if (v && !known) novi.push(v);
-      var osq = st.osq || { i: -1, idx: 0 }; var q = norm(v); var sug = [];
+    var novi = [], noviI = [];
+    var osobe = rows.map(function(o, i){ var izd = o.uloga === "Izdavač"; var v = o.ime || ""; var nv = norm(v);
+      var IX = izd ? IIo : AIo;
+      var known = !v || Object.keys(IX.cnt).some(function(a){ return norm(a) === nv; }); if (v && !known) (izd ? noviI : novi).push(v);
+      var osq = st.osq || { i: -1, idx: 0 }; var q = nv; var sug = [];
       if (osq.i === i && q.length >= 3) {
-        var hasComma = q.indexOf(",") >= 0;
-        var names = Object.keys(AIo.cnt).filter(function(a){ var n = norm(a); return hasComma ? n.indexOf(q) === 0 : n.split(",")[0].trim().indexOf(q) === 0 || n.replace(",", "").indexOf(q) === 0; }).sort(function(a, b){ return a.localeCompare(b, "hr"); }).slice(0, 8);
-        var fa = fmtAutor(v); var same = names.some(function(a){ return norm(a) === norm(fa); });
-        sug = names.map(function(a){ var t = AIo.tit[a] || []; return { name: a, meta: AIo.pend[a] ? "nova osoba · indeksira se kad se kalkulacija završi" : (t.length ? t.length + (t.length === 1 ? " naslov" : " naslova") + " u bazi" : "") }; });
-        sug.push({ name: fa, add: true, label: (same ? "+ Dodaj novu osobu istog imena: " : "+ Dodaj novu osobu: ") + fa, meta: "" });
+        if (izd) {
+          var namesI = Object.keys(IIo.cnt).filter(function(a){ return norm(a).indexOf(q) === 0; }).sort(function(a, b){ return a.localeCompare(b, "hr"); }).slice(0, 8);
+          var nvv = String(v).replace(/\s+/g, " ").trim(); nvv = nvv.charAt(0).toUpperCase() + nvv.slice(1); var sameI = namesI.some(function(a){ return norm(a) === norm(nvv); });
+          sug = namesI.map(function(a){ var m = IIo.mj[a] || MJESTA[a.toLowerCase()] || ""; var n = IIo.cnt[a] || 0; return { name: a, meta: IIo.pend[a] ? "novi izdavač · indeksira se kad se kalkulacija završi" : [m, n ? n + (n === 1 ? " naslov" : " naslova") + " u bazi" : ""].filter(Boolean).join(" · ") }; });
+          sug.push({ name: nvv, add: true, label: (sameI ? "+ Dodaj novog izdavača istog naziva: " : "+ Dodaj novog izdavača: ") + nvv, meta: "" });
+        } else {
+          var hasComma = q.indexOf(",") >= 0;
+          var names = Object.keys(AIo.cnt).filter(function(a){ var n = norm(a); return hasComma ? n.indexOf(q) === 0 : n.split(",")[0].trim().indexOf(q) === 0 || n.replace(",", "").indexOf(q) === 0; }).sort(function(a, b){ return a.localeCompare(b, "hr"); }).slice(0, 8);
+          var fa = fmtAutor(v); var same = names.some(function(a){ return norm(a) === norm(fa); });
+          sug = names.map(function(a){ var t = AIo.tit[a] || []; return { name: a, meta: AIo.pend[a] ? "nova osoba · indeksira se kad se kalkulacija završi" : (t.length ? t.length + (t.length === 1 ? " naslov" : " naslova") + " u bazi" : "") }; });
+          sug.push({ name: fa, add: true, label: (same ? "+ Dodaj novu osobu istog imena: " : "+ Dodaj novu osobu: ") + fa, meta: "" });
+        }
       }
-      var pickS = function(j){ var it = sug[j]; if (!it) return; if (it.add && !/,\s*\S/.test(it.name)) { self.setState({ status: "Upišite osobu kao Prezime, Ime, pa je dodajte.", kind: "err" }); return; } setRow(i, { ime: it.name, ok: true }); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Nova osoba: " + it.name + ". U popis ulazi kad se kalkulacija završi." : o.uloga + ": " + it.name + "."), kind: "ok" }); };
+      var pickS = function(j){ var it = sug[j]; if (!it) return;
+        if (izd) { var pm = it.add ? (o.mjesto || "") : (IIo.mj[it.name] || MJESTA[it.name.toLowerCase()] || o.mjesto || ""); setRow(i, { ime: it.name, ok: true, mjesto: pm }); if (it.add || !pm) setTimeout(function(){ var el = document.getElementById("mx-izm-" + i); if (el) el.focus(); }, 30); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Novi izdavač: " + it.name + ". U popis ulazi kad se kalkulacija završi." : "Izdavač: " + it.name + "."), kind: "ok" }); return; }
+        if (it.add && !/,\s*\S/.test(it.name)) { self.setState({ status: "Upišite osobu kao Prezime, Ime, pa je dodajte.", kind: "err" }); return; } setRow(i, { ime: it.name, ok: true }); self.setState({ osq: { i: -1, idx: 0 }, status: (it.add ? "Nova osoba: " + it.name + ". U popis ulazi kad se kalkulacija završi." : o.uloga + ": " + it.name + "."), kind: "ok" }); };
       var sx = Math.min(osq.idx || 0, Math.max(sug.length - 1, 0));
-      return { uloga: o.uloga, val: v, cls: "in" + (v && (known || o.ok) ? " ok" : ""), onUloga: function(e){ setRow(i, { uloga: e.target.value }); },
+      return { uloga: o.uloga, val: v, izd: izd, ph: izd ? "Izdavač" : "Prezime, Ime", gridSt: izd ? "grid-template-columns: 112px minmax(0,1fr) 88px 32px;" : "",
+        cls: "in" + (v && (known || o.ok) ? " ok" : ""), mj: o.mjesto || "", mjId: "mx-izm-" + i, mjCls: "in" + (String(o.mjesto || "").trim() ? " ok" : ""),
+        onMj: function(e){ setRow(i, { mjesto: e.target.value }); },
+        onUloga: function(e){ var nu = e.target.value; var bilo = o.uloga === "Izdavač", bit = nu === "Izdavač"; setRow(i, bilo !== bit ? { uloga: nu, ok: false, mjesto: "" } : { uloga: nu }); },
         onIn: function(e){ setRow(i, { ime: e.target.value, ok: false }); self.setState({ osq: { i: i, idx: 0 } }); },
-        onBlur: function(){ var c = String(o.ime || "").trim(); if (c && !/,/.test(c)) setRow(i, { ime: fmtAutor(c), ok: false }); if ((self.state.osq || {}).i === i) self.setState({ osq: { i: -1, idx: 0 } }); },
+        onBlur: function(){ var c = String(o.ime || "").trim(); if (!izd && c && !/,/.test(c)) setRow(i, { ime: fmtAutor(c), ok: false }); if ((self.state.osq || {}).i === i) self.setState({ osq: { i: -1, idx: 0 } }); },
         sugOpen: sug.length > 0,
         sug: sug.map(function(it, j){ var txt = it.add ? it.label : it.name; var ix = it.add ? -1 : norm(txt).indexOf(q); return { lcls: "sgl" + (it.add ? " act" : "") + (j === sx ? " on" : ""), hlA: ix >= 0 ? txt.slice(0, ix) : txt, hlB: ix >= 0 ? txt.slice(ix, ix + q.length) : "", hlC: ix >= 0 ? txt.slice(ix + q.length) : "", hasHl: ix >= 0, meta: it.meta, pick: function(e){ if (e && e.preventDefault) e.preventDefault(); pickS(j); } }; }),
         onKey: function(e){ if (!sug.length) return; var k = e.key;
@@ -2082,39 +2080,11 @@ class Component extends DCLogic {
           if (k === "Escape") { e.preventDefault(); e.stopPropagation(); self.setState({ osq: { i: -1, idx: 0 } }); return; }
           if (k === "Tab" && !e.shiftKey) { var real = sug.filter(function(x){ return !x.add; }); var ex = -1; real.forEach(function(x, j){ if (ex < 0 && norm(x.name) === q) ex = j; }); if (real.length === 1 || ex >= 0) pickS(real.length === 1 ? 0 : ex); else self.setState({ osq: { i: -1, idx: 0 } }); } },
         del: function(){ var a = rows.slice(); a.splice(i, 1); setMx("osobe", a); } }; });
-    // Suizdavači (Lovro 18.12.): redci kao kod osoba, prijedlozi iz indeksa izdavača.
-    var IIo = this.izdIndex(); var irows = mx.izdavaci || [];
-    var setIRow = function(i, patch){ var a = ((self.state.mx || {}).izdavaci || []).slice(); a[i] = Object.assign({}, a[i], patch); setMx("izdavaci", a); };
-    var noviI = [];
-    var izdR = irows.map(function(o, i){ var v = o.ime || ""; var nv = norm(v); var known = !v || Object.keys(IIo.cnt).some(function(a){ return norm(a) === nv; }); if (v && !known) noviI.push(v);
-      var izq = st.izq || { i: -1, idx: 0 }; var q = nv; var sug = [];
-      if (izq.i === i && q.length >= 3) {
-        var names = Object.keys(IIo.cnt).filter(function(a){ return norm(a).indexOf(q) === 0; }).sort(function(a, b){ return a.localeCompare(b, "hr"); }).slice(0, 8);
-        var nvv = String(v).replace(/\s+/g, " ").trim(); nvv = nvv.charAt(0).toUpperCase() + nvv.slice(1); var same = names.some(function(a){ return norm(a) === norm(nvv); });
-        sug = names.map(function(a){ var m = IIo.mj[a] || MJESTA[a.toLowerCase()] || ""; var n = IIo.cnt[a] || 0; return { name: a, meta: IIo.pend[a] ? "novi izdavač · indeksira se kad se kalkulacija završi" : [m, n ? n + (n === 1 ? " naslov" : " naslova") + " u bazi" : ""].filter(Boolean).join(" · ") }; });
-        sug.push({ name: nvv, add: true, label: (same ? "+ Dodaj novog izdavača istog naziva: " : "+ Dodaj novog izdavača: ") + nvv, meta: "" });
-      }
-      var pickS = function(j){ var it = sug[j]; if (!it) return; var pm = it.add ? (o.mjesto || "") : (IIo.mj[it.name] || MJESTA[it.name.toLowerCase()] || o.mjesto || ""); setIRow(i, { ime: it.name, ok: true, mjesto: pm }); if (it.add || !pm) setTimeout(function(){ var el = document.getElementById("mx-izm-" + i); if (el) el.focus(); }, 30); self.setState({ izq: { i: -1, idx: 0 }, status: (it.add ? "Novi izdavač: " + it.name + ". U popis ulazi kad se kalkulacija završi." : "Suizdavač: " + it.name + "."), kind: "ok" }); };
-      var sx = Math.min(izq.idx || 0, Math.max(sug.length - 1, 0));
-      return { val: v, cls: "in" + (v && (known || o.ok) ? " ok" : ""), mj: o.mjesto || "", mjId: "mx-izm-" + i, mjCls: "in" + (String(o.mjesto || "").trim() ? " ok" : ""),
-        onMj: function(e){ setIRow(i, { mjesto: e.target.value }); },
-        onIn: function(e){ setIRow(i, { ime: e.target.value, ok: false }); self.setState({ izq: { i: i, idx: 0 } }); },
-        onBlur: function(){ if ((self.state.izq || {}).i === i) self.setState({ izq: { i: -1, idx: 0 } }); },
-        sugOpen: sug.length > 0,
-        sug: sug.map(function(it, j){ var txt = it.add ? it.label : it.name; var ix = it.add ? -1 : norm(txt).indexOf(q); return { lcls: "sgl" + (it.add ? " act" : "") + (j === sx ? " on" : ""), hlA: ix >= 0 ? txt.slice(0, ix) : txt, hlB: ix >= 0 ? txt.slice(ix, ix + q.length) : "", hlC: ix >= 0 ? txt.slice(ix + q.length) : "", hasHl: ix >= 0, meta: it.meta, pick: function(e){ if (e && e.preventDefault) e.preventDefault(); pickS(j); } }; }),
-        onKey: function(e){ if (!sug.length) return; var k = e.key;
-          if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); e.stopPropagation(); self.setState({ izq: { i: i, idx: Math.max(0, Math.min(sug.length - 1, sx + (k === "ArrowDown" ? 1 : -1))) } }); return; }
-          if (k === "Enter" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); pickS(sx); return; }
-          if (k === "Escape") { e.preventDefault(); e.stopPropagation(); self.setState({ izq: { i: -1, idx: 0 } }); return; }
-          if (k === "Tab" && !e.shiftKey) { var real = sug.filter(function(x){ return !x.add; }); var ex = -1; real.forEach(function(x, j){ if (ex < 0 && norm(x.name) === q) ex = j; }); if (real.length === 1 || ex >= 0) pickS(real.length === 1 ? 0 : ex); else self.setState({ izq: { i: -1, idx: 0 } }); } },
-        del: function(){ var a = irows.slice(); a.splice(i, 1); setMx("izdavaci", a); } }; });
     var akc = mx.akcija || "";
     var out = {
-      izd: izdR, addIzd: function(){ setMx("izdavaci", irows.concat([{ ime: "" }])); },
-      izdNote: irows.length ? "Suizdavači se biraju iz popisa izdavača (glavni izdavač ostaje u kućici Izdavač)." + (noviI.length ? " Novi izdavač (" + noviI.join("; ") + ") ulazi u popis kad se kalkulacija završi." : "") : "Suizdavaštvo: glavni izdavač ostaje u kućici Izdavač, ostali se dodaju ovdje.",
       otpis: !!mx.otpis, onOtpis: function(e){ setMx("otpis", !!e.target.checked); self.setState({ status: e.target.checked ? "Označeno: otpis iz knjižnice." : "Oznaka otpisa uklonjena.", kind: "info" }); },
       osobe: osobe, addOsoba: function(){ setMx("osobe", rows.concat([{ uloga: "Autor", ime: "" }])); },
-      osobeNote: "Osobe se biraju iz zajedničkog popisa autora: prijedlozi nakon tri slova, Enter upisuje, Tab preuzima jedini prijedlog." + (novi.length ? " Nova osoba (" + novi.join("; ") + ") ulazi u popis kad se kalkulacija završi." : ""),
+      osobeNote: "Osobe se biraju iz popisa autora, a izdavači iz popisa izdavača (glavni izdavač ostaje u kućici Izdavač): prijedlozi nakon tri slova, Enter upisuje, Tab preuzima jedini prijedlog." + (novi.length || noviI.length ? " Novi upisi (" + novi.concat(noviI).join("; ") + ") ulaze u popis kad se kalkulacija završi." : ""),
       akcija: akc, onAkcija: function(e){ setMx("akcija", e.target.value); }, onAkcijaBlur: function(){ var v = String(self.state.mx && self.state.mx.akcija || ""); if (num(v) === null) return; setMx("akcija", money(v) + " €"); },
       info: mx.info || "", onInfo: function(e){ setMx("info", e.target.value); }
     };
