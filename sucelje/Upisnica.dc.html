@@ -870,12 +870,10 @@ body:has(.root.lt){background:#f5f3ee}
   <sc-if value="{{ missOpen }}" hint-placeholder-val="{{ false }}">
     <div style="position: fixed; inset: 0; z-index: 50; background: rgba(5,9,20,.7); display: flex; align-items: center; justify-content: center;">
       <div role="alertdialog" aria-label="Nepotpun unos" style="width: 460px; max-width: 90vw; box-sizing: border-box; padding: 24px; border-radius: 14px; background: var(--k4); border: 1px solid var(--k14); box-shadow: 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px;">
-        <div style="font-size: 18px; font-weight: 700;">Jeste li sigurni?</div>
-        <div style="font-size: 14px; line-height: 1.5; color: var(--k23);">Nisu popunjene kućice: <b style="color: #f87171;">{{ missList }}</b>.</div>
-        <div style="font-size: 14px; line-height: 1.5; color: var(--k23);">DA sprema knjigu ovakvu kakva je. NE vraća u prvu praznu kućicu.</div>
+        <div style="font-size: 16px; line-height: 1.5; font-weight: 600;">Jeste li sigurni da želite spremiti upisnicu kojoj nedostaje <b style="color: #f87171;">{{ missList }}</b>?</div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
-          <button class="btn" onClick="{{ missNo }}">NE, dopuni <kbd>Esc</kbd></button>
-          <button class="btn pri" ref="{{ refMissYes }}" onClick="{{ missYes }}">DA, spremi <kbd>Enter</kbd></button>
+          <button class="btn" onClick="{{ missNo }}">Ne, dopuni</button>
+          <button class="btn pri" ref="{{ refMissYes }}" onClick="{{ missYes }}">Da, spremi</button>
         </div>
       </div>
     </div>
