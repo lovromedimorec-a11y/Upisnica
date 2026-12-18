@@ -2296,6 +2296,8 @@ class Component extends DCLogic {
     }
     if (k === "Enter") {
       if (st.cmode === "ocrcrop" && !o.cr) { this.setState({ cmode: "ocr", cstart: null, status: "Bez reza. Označite polje teksta: kliknite jedan kut, zatim suprotni. Enter: cijeli sken.", kind: "info" }); return true; }
+      // Lovro 18.12.: kad je već označeno barem jedno polje, Enter potvrđuje odabrano i završava označavanje; dalje Enter radi u Opisu.
+      if ((o.polja || []).length && !st.cstart) { var np = o.polja.length; this.setState({ cmode: null, mouse: null, status: "OCR potvrđen: " + np + (np === 1 ? " polje ostaje označeno" : " polja ostaju označena") + ", tekst je u Opisu. Enter sada radi u Opisu.", kind: "ok" }); setTimeout(function(){ var el = document.getElementById("f-opis"); if (el) { el.focus(); var L = el.value.length; el.setSelectionRange(L, L); el.scrollTop = el.scrollHeight; } }, 30); return true; }
       this.ocrPodrucje(o.cr || (o.img ? slikaOkvir(o) : { x0: 0, y0: 0, w: SW, h: SH })); return true;
     }
     return false;
