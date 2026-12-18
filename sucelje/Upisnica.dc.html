@@ -1092,8 +1092,21 @@ class Component extends DCLogic {
     this._sgKey = function(e){ if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "PageDown" && e.key !== "PageUp" && e.key !== "Home" && e.key !== "End") return;
       setTimeout(function(){ var it = document.querySelectorAll(".sg .on, .sg .sgl.on, .sg .sg-i.on"); for (var i = 0; i < it.length; i++) { if (it[i].scrollIntoView) it[i].scrollIntoView({ block: "nearest" }); } }, 0); };
     document.addEventListener("keydown", this._sgKey, true);
+    // Rez do samog ruba (Lovro 18.12.): dok je alat za rez/hrbat/OCR uključen, klik ili pomak miša do 24 px izvan okvira Skener
+    // vrijedi kao točka na najbližem rubu okvira (ptr ograniči koordinate), pa se rub pogađa bez preciznog ciljanja.
+    var RUB = 24;
+    this._rubPt = function(e){ var st = self.state; if (st.view !== "upis" || st.scan || !st.cmode) return null; var A = self.aktiv(); if (!A.c || !A.c.raw) return null;
+      var el = document.querySelector(".scanbox"); if (!el) return null; if (e.target && el.contains(e.target)) return null;
+      if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a, label")) return null;
+      var r = el.getBoundingClientRect(); if (!r.width) return null;
+      if (e.clientX < r.left - RUB || e.clientX > r.right + RUB || e.clientY < r.top - RUB || e.clientY > r.bottom + RUB) return null;
+      return { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, currentTarget: el, target: el, preventDefault: function(){}, stopPropagation: function(){} }; };
+    this._rubKlik = function(e){ var z = self._rubPt(e); if (!z) return; e.preventDefault(); e.stopPropagation(); self.scanClickAt(z); };
+    this._rubMis = function(e){ var z = self._rubPt(e); if (!z) return; var p = self.ptr(z); if (p) self.setState({ mouse: p }); };
+    document.addEventListener("click", this._rubKlik, true);
+    document.addEventListener("mousemove", this._rubMis, true);
   }
-  componentWillUnmount(){ if (this._docKey) document.removeEventListener("keydown", this._docKey); if (this._sgKey) document.removeEventListener("keydown", this._sgKey, true); }
+  componentWillUnmount(){ if (this._docKey) document.removeEventListener("keydown", this._docKey); if (this._sgKey) document.removeEventListener("keydown", this._sgKey, true); if (this._rubKlik) { document.removeEventListener("click", this._rubKlik, true); document.removeEventListener("mousemove", this._rubMis, true); } }
   kalk(){ var id = this.state.curK; return this.state.kalks.filter(function(k){ return k.id === id; })[0] || null; }
   go(view, curK, msg){
     var st = this.state; var cur = {view: st.view, curK: st.curK};
