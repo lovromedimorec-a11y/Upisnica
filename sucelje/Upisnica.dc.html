@@ -1158,7 +1158,7 @@ class Component extends DCLogic {
     BIB.forEach(function(k){ if (r[k]) { f[k] = r[k]; src[k] = "auto"; } });
     if (f.prod) f.prod = money(f.prod) + " €";
     this.go("upis");
-    this.setState({ more: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true, kIdx: kIdx }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
+    this.setState({ more: false, undo: null, miss: null, missMark: false, confirm: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mx: {}, extras: {}, slot: 1, crop: false, sug: {open:false, field:"", items:[], idx:0}, tried: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true, kIdx: kIdx }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
   }
   isLocked(k){ return !!(this.state.locks || {})[lockKey(k)]; }
   toggleLock(k){
@@ -1561,8 +1561,13 @@ class Component extends DCLogic {
     var from = this.state.from; var i = from && from.edit && from.kIdx != null ? from.kIdx + 1 : 0;
     if (i >= K.items.length) return false;
     this.editSku(K.items[i].sku, i); return true; }
+  // Spremi i sljedeća = naprijed (Lovro 18.12.): s učitanog artikla ide na noviji; s najnovijeg na praznu upisnicu.
+  nextArtikl(msg){ var self = this; var from = this.state.from; var K = this.state.kalks.filter(function(k){ return k.id === self.state.curK; })[0];
+    var i = from && from.edit && from.kIdx != null ? from.kIdx - 1 : -1;
+    if (K && i >= 0 && i < K.items.length) { this.editSku(K.items[i].sku, i); this.setState({ status: msg + " Otvoren sljedeći artikl " + K.items[i].sku + ".", kind: "ok" }); return; }
+    this.reset(msg + " Nova upisnica."); }
   discard(){ var self = this; var from = this.state.from;
-    if (from && from.edit && !this.editChanged()) { if (!this.prevArtikl()) this.reset("Nema ranijeg artikla u ovoj kalkulaciji. Upisnica je prazna."); return; }
+    if (from && from.edit && !this.editChanged()) { if (!this.prevArtikl()) this.setState({ status: "Ovo je prvi upisani artikl kalkulacije; dalje unatrag se ne može.", kind: "info" }); return; }
     if (!this.isDirty()) { if (!this.prevArtikl()) this.setState({ status: "Nema ničega za odbaciti, a kalkulacija još nema upisanih artikala.", kind: "info" }); return; }
     this.setState({ ask: { tekst: from && from.edit ? "Jeste li sigurni da želite odbaciti promjene artikla " + from.sku + "?" : "Jeste li sigurni da želite odbaciti ovaj upis?", da: "Da, odbaci", crveno: true,
       da_: function(){ self.reset(from && from.edit ? "Promjene artikla " + from.sku + " odbačene." : "Upis odbačen. Kućice su ispražnjene, zaključane su ostale."); } } });
@@ -1578,7 +1583,7 @@ class Component extends DCLogic {
   save(skipMiss){
     if (this.state.more) this.setState({ more: false }); // Lovro 18.12.: spremanje zatvara Više
     if (this.state.confirm || this.state.miss || this.state.ask) return;
-    if (this.state.from && this.state.from.edit && !this.editChanged()) { this.reset("Artikl " + this.state.from.sku + " bez izmjena. Nova upisnica."); return; }
+    if (this.state.from && this.state.from.edit && !this.editChanged()) { this.nextArtikl("Artikl " + this.state.from.sku + " bez izmjena."); return; }
     var pf = this.state.f.prod; if (num(pf) !== null && pf !== money(pf) + " €") { this.setState({ f: Object.assign({}, this.state.f, { prod: money(pf) + " €" }) }, this.save.bind(this)); return; }
     if (!this.state.f.stanje) { this.setState({ f: Object.assign({}, this.state.f, { stanje: "VD" }) }, this.save.bind(this)); return; }
     var errs = this.errors();
@@ -1589,7 +1594,7 @@ class Component extends DCLogic {
     if (from && from.edit) {
       var self2 = this; var sku2 = from.sku;
       this.setState({ db: this.state.db.map(function(r){ return r.sku === sku2 ? Object.assign({}, r, f) : r; }), kalks: this.state.kalks.map(function(k){ return Object.assign({}, k, {items: k.items.map(function(a){ return a.sku === sku2 ? Object.assign({}, a, {naslov: f.naslov, autor: f.autor, stanje: f.stanje, prod: f.prod}) : a; })}); }) });
-      this.reset("Artikl " + sku2 + " ispravljen.");
+      this.nextArtikl("Artikl " + sku2 + " ispravljen.");
       return;
     }
     if (from) {
