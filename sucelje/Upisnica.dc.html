@@ -2011,6 +2011,7 @@ class Component extends DCLogic {
     if (k === "Escape" && st.cmode === "hrbat" && st.cr) { this.setFormat(st.cr.w, st.cr.h, 0, null); return true; } // Lovro 10.12.: Esc u koraku hrpta = bez hrpta
     if (k === "Escape") {
       if (st.cstart) { this.setState({ cstart: null, status: "Prvi kut poništen.", kind: "info" }); return true; }
+      if (st.cr && st.spine != null && !st.cmode) { this.setState({ spine: null, cmode: "hrbat", mouse: null, status: "Hrbat poništen. Kliknite granicu hrpta i korice. Esc: bez hrpta.", kind: "info" }); return true; } // Lovro 18.12.: Esc nakon odabira hrpta vraća na odabir hrpta
       if (st.cr) { this.setState({ cr: null, spine: null, cmode: "crop", status: "Vraćen prvotni sken. " + uputaReza(st, st.cover, "korice") + ". Esc: isključi alat za rez.", kind: "info" }); return true; }
       if (st.cmode === "crop") { this.setState({ cmode: null, mouse: null, status: "Alat za rez isključen. Naslovnica se sprema tek izrezana: gumb Izreži vraća alat.", kind: "info" }); return true; }
       return false;
