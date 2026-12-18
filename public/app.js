@@ -160,11 +160,6 @@ async function pokreni() {
     return;
   }
   window.TRENUTNI = stanje.prijavljen;
-  // Otvorena kalkulacija pripada računalu (Lovro 18.12.): naziv računala pamti preglednik na tom računalu.
-  let racunalo = localStorage.getItem("upisnica-racunalo") || "";
-  if (!racunalo.trim()) racunalo = (prompt("Kako se zove ovo računalo? (npr. Radnja, Šefov laptop)\nNaziv vrijedi samo za ovo računalo i označava njegove kalkulacije.", "Radnja") || "").trim() || "Radnja";
-  localStorage.setItem("upisnica-racunalo", racunalo.trim());
-  window.RACUNALO = racunalo.trim();
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
   window.OCR = n => prepoznajTekst(n); // označeni dio skena stražnje korice → Windows OCR na poslužitelju
   // Pravi skener preko poslužitelja (Windows WIA). p = { sirina, visina } u cm: skenira se samo ta površina od kuta knjige.
@@ -193,8 +188,6 @@ function pokreniUpisnicu(ja, podaci) {
   }
   const Skica = napraviLogiku(DCLogic);
 
-  const ovo = window.RACUNALO;
-  const moja = k => k.user === ovo || String(k.user || "").startsWith(ovo + " (preuzeto");
 
   class Upisnica extends Skica {
     constructor(p) {
@@ -205,8 +198,8 @@ function pokreniUpisnicu(ja, podaci) {
       this.pocetniUvoz = podaci.artikli.length === 0 ? st.db : null;
       Object.assign(st, {
         db: podaci.artikli.length ? podaci.artikli : st.db,
-        // Kalkulacije otvorene prije 18.12. nose ime djelatnika: prelaze na ovo računalo.
-        kalks: podaci.kalkulacije.map(k => { const u = (k.status === "Otvorena" && k.user === ja.ime) ? ovo : k.user; return Object.assign({}, k, { user: u, mine: moja(Object.assign({}, k, { user: u })), items: k.items || [] }); }),
+        // Svaku otvorenu kalkulaciju može nastaviti bilo tko (Lovro 18.12.).
+        kalks: podaci.kalkulacije.map(k => Object.assign({}, k, { mine: true, items: k.items || [] })),
         nextSku: Math.max(podaci.brojevi.nextSku, Number(st.nextSku) || 0),
         nextK: podaci.brojevi.nextK,
         pendAut: podaci.postavke.pendAut || {},
@@ -239,7 +232,7 @@ function pokreniUpisnicu(ja, podaci) {
   }
 
   render(html`<${Upisnica} />
-    <div id="odjava"><span title="Promijeni naziv ovog računala" style="cursor: pointer;" onClick=${() => { const n = (prompt("Novi naziv ovog računala:", window.RACUNALO) || "").trim(); if (n && n !== window.RACUNALO) { localStorage.setItem("upisnica-racunalo", n); alert("Naziv promijenjen. Kalkulacije otvorene pod starim nazivom preuzmite gumbom Preuzmi kalkulaciju."); location.reload(); } }}>${window.RACUNALO}</span><button type="button" onClick=${async () => { await posalji(); await zahtjev("/api/odjava", {}); location.reload(); }}>Odjava</button></div>`, ploha);
+    <div id="odjava"><span>${ja.ime}</span><button type="button" onClick=${async () => { await posalji(); await zahtjev("/api/odjava", {}); location.reload(); }}>Odjava</button></div>`, ploha);
 }
 
 pokreni().catch(e => {
