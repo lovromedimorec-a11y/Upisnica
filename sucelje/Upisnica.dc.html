@@ -1157,8 +1157,9 @@ class Component extends DCLogic {
     var f = emptyForm(); var src = {};
     BIB.forEach(function(k){ if (r[k]) { f[k] = r[k]; src[k] = "auto"; } });
     if (f.prod) f.prod = money(f.prod) + " €";
+    var mx0 = this.viseIzZapisa(r);
     this.go("upis");
-    this.setState({ more: false, undo: null, miss: null, missMark: false, confirm: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mx: {}, extras: {}, slot: 1, crop: false, sug: {open:false, field:"", items:[], idx:0}, tried: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), edit: true, kIdx: kIdx }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
+    this.setState({ more: false, undo: null, miss: null, missMark: false, confirm: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mx: mx0, extras: {}, slot: 1, crop: false, sug: {open:false, field:"", items:[], idx:0}, tried: false, f: f, src: src, from: { sku: sku, snap: Object.assign({}, f), mxSnap: this.viseKljuc(mx0), edit: true, kIdx: kIdx }, cover: {naslov: r.naslov, autor: r.autor, c: r.c || 0, src: "iz baze"}, status: "Ispravak artikla " + sku + ". Ctrl+Enter sprema izmjene.", kind: "info" });
   }
   isLocked(k){ return !!(this.state.locks || {})[lockKey(k)]; }
   toggleLock(k){
@@ -1509,9 +1510,8 @@ class Component extends DCLogic {
     this.setState({ more: false, undo: null, missMark: false, miss: null, f: f0, src: src0, from: null, confirm: null, cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, mx: {}, kw: null, kwq: "", extras: {}, slot: 1, crop: false, sug: {open:false, field:"", items:[], idx:0}, noIsbn: false, tried: false, status: msg, kind: "ok" });
     this.focus("naslov");
   }
-  create(){
-    var f = this.state.f; var sku = String(this.state.nextSku).padStart(6, "0");
-    var kn = parseInt(f.kol, 10) || 1; var mx = this.state.mx || {};
+  // Podaci iz panela Više u obliku zapisa artikla (prvi upis i ispravak, Lovro 18.12.); nova imena čekaju indeksiranje do završetka kalkulacije.
+  viseZapis(){ var f = this.state.f; var mx = this.state.mx || {};
     var surad = (mx.osobe || []).filter(function(o){ return o.uloga !== "Izdavač" && String(o.ime || "").trim(); }).map(function(o){ return { uloga: o.uloga, ime: fmtAutor(String(o.ime).trim()) }; });
     var osobe = surad.map(function(o){ return o.ime; });
     var AIc = this.authorIndex().cnt; var newO = osobe.filter(function(o){ return !Object.keys(AIc).some(function(a){ return norm(a) === norm(o); }); });
@@ -1522,6 +1522,17 @@ class Component extends DCLogic {
     var izdMjesta = {}; izdRedci.forEach(function(o){ var n = String(o.ime || "").replace(/\s+/g, " ").trim(); var m = String(o.mjesto || "").trim(); if (n && m && izdavaci.indexOf(n) >= 0) izdMjesta[n] = m; });
     var IIc = this.izdIndex().cnt; var newI = izdavaci.filter(function(o){ return !Object.keys(IIc).some(function(a){ return norm(a) === norm(o); }); });
     if (newI.length) { var PI0 = Object.assign({}, this.state.pendIzd || {}); PI0[this.state.curK] = (PI0[this.state.curK] || []).concat(newI); this.setState({ pendIzd: PI0 }); }
+    return { osobe: osobe, suradnici: surad, izdavaci: izdavaci, izdMjesta: izdMjesta, otpis: !!mx.otpis, akcija: mx.akcija || "", info: mx.info || "" };
+  }
+  // Ispravak: Više se puni spremljenim podacima artikla.
+  viseIzZapisa(r){ var osobe = (r.suradnici && r.suradnici.length ? r.suradnici : (r.osobe || []).map(function(ime){ return { uloga: "Autor", ime: ime }; })).map(function(o){ return { uloga: o.uloga, ime: o.ime, ok: true }; });
+    (r.izdavaci || []).forEach(function(n){ osobe.push({ uloga: "Izdavač", ime: n, mjesto: (r.izdMjesta || {})[n] || "", ok: true }); });
+    var mx = {}; if (osobe.length) mx.osobe = osobe; if (r.otpis) mx.otpis = true; if (r.akcija) mx.akcija = r.akcija; if (r.info) mx.info = r.info; return mx; }
+  viseKljuc(mx){ mx = mx || {}; return JSON.stringify([(mx.osobe || []).filter(function(o){ return String(o.ime || "").trim(); }).map(function(o){ return [o.uloga, String(o.ime).trim(), o.uloga === "Izdavač" ? String(o.mjesto || "").trim() : ""]; }), !!mx.otpis, mx.akcija || "", mx.info || ""]); }
+  create(){
+    var f = this.state.f; var sku = String(this.state.nextSku).padStart(6, "0");
+    var kn = parseInt(f.kol, 10) || 1; var mx = this.state.mx || {};
+    var vz = this.viseZapis(); var osobe = vz.osobe, surad = vz.suradnici, izdavaci = vz.izdavaci, izdMjesta = vz.izdMjesta;
     var rec = Object.assign({}, f, { sku: sku, kol: kn, c: (this.state.nextSku % 5), kalk: this.state.curK, osobe: osobe, suradnici: surad, izdavaci: izdavaci, izdMjesta: izdMjesta, otpis: !!mx.otpis, akcija: mx.akcija || "", info: mx.info || "" });
     this.setState({ db: this.state.db.concat([rec]), nextSku: this.state.nextSku + 1 });
     this.addToKalk({ sku: sku, naslov: f.naslov, autor: f.autor, osobe: osobe, izdavac: f.izdavac, izdavaci: izdavaci, otpis: !!mx.otpis, godina: f.godina, stanje: f.stanje, prod: f.prod, kol: kn, tip: "novi artikl", c: rec.c });
@@ -1555,7 +1566,7 @@ class Component extends DCLogic {
   askDa(){ var a = this.state.ask; this.setState({ ask: null }, function(){ if (a && a.da_) a.da_(); }); }
   askNe(){ var a = this.state.ask; this.setState({ ask: null }, function(){ if (a && a.ne_) a.ne_(); }); }
   editChanged(){ var from = this.state.from, f = this.state.f; if (!from || !from.edit) return true;
-    return BIB.some(function(k){ return k === "prod" ? money(f.prod) !== money(from.snap.prod) : String(f[k] || "") !== String(from.snap[k] || ""); }) || !!this.state.cover && !!this.state.cover.img || !!Object.keys(this.state.extras || {}).length; }
+    return BIB.some(function(k){ return k === "prod" ? money(f.prod) !== money(from.snap.prod) : String(f[k] || "") !== String(from.snap[k] || ""); }) || !!this.state.cover && !!this.state.cover.img || !!Object.keys(this.state.extras || {}).length || this.viseKljuc(this.state.mx) !== from.mxSnap; }
   prevArtikl(){ var self = this; var K = this.state.kalks.filter(function(k){ return k.id === self.state.curK; })[0];
     if (!K || K.status !== "Otvorena" || !K.items.length) return false;
     var from = this.state.from; var i = from && from.edit && from.kIdx != null ? from.kIdx + 1 : 0;
@@ -1609,7 +1620,7 @@ class Component extends DCLogic {
     if (from && from.edit && skipMiss !== "da" && skipMiss !== true) { var self3 = this; this.setState({ ask: { tekst: "Jeste li sigurni da želite spremiti promjene artikla " + from.sku + "?", da: "Da, spremi", da_: function(){ self3.save("da"); } } }); this.focus("askDa"); return; }
     if (from && from.edit) {
       var self2 = this; var sku2 = from.sku;
-      this.setState({ db: this.state.db.map(function(r){ return r.sku === sku2 ? Object.assign({}, r, f) : r; }), kalks: this.state.kalks.map(function(k){ return Object.assign({}, k, {items: k.items.map(function(a){ return a.sku === sku2 ? Object.assign({}, a, {naslov: f.naslov, autor: f.autor, stanje: f.stanje, prod: f.prod}) : a; })}); }) });
+      var vz2 = this.viseZapis(); this.setState({ db: this.state.db.map(function(r){ return r.sku === sku2 ? Object.assign({}, r, f, vz2) : r; }), kalks: this.state.kalks.map(function(k){ return Object.assign({}, k, {items: k.items.map(function(a){ return a.sku === sku2 ? Object.assign({}, a, {naslov: f.naslov, autor: f.autor, stanje: f.stanje, prod: f.prod, osobe: vz2.osobe, izdavaci: vz2.izdavaci, otpis: vz2.otpis}) : a; })}); }) });
       this.nextArtikl("Artikl " + sku2 + " ispravljen.");
       return;
     }
