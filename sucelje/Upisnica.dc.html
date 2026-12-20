@@ -1682,11 +1682,23 @@ class Component extends DCLogic {
         this.reset("Količina artikla " + from.sku + " " + f.naslov + " povećana na " + nk + " · upisano u kalkulaciju " + this.state.curK + ".");
         return;
       }
-      this.setState({ confirm: { sku: from.sku, changed: changed.map(function(k){ return LABEL[k]; }).join(", ") } });
-      this.focus("yes");
+      // Postojeći artikl s izmjenom ostaje ISTI artikl sa starom šifrom (Lovro 20.12.): šifra označava knjigu, a ispravak opisa, podnaslova, dimenzija ili stanja ne stvara novi artikl.
+      var selfP = this; var r0 = this.state.db.filter(function(r){ return r.sku === from.sku; })[0] || {}; var naZal = Number(r0.kol) || 0;
+      this.setState({ ask: { tekst: "Jeste li sigurni da želite spremiti promjene artikla " + from.sku + " (" + changed.map(function(k){ return LABEL[k]; }).join(", ") + ")?" + (naZal ? " Promjene vrijede i za " + naZal + " kom. koji su već na zalihi." : "") + " Šifra ostaje ista, a u kalkulaciju se upisuje količina +" + (parseInt(f.kol, 10) || 1) + ".",
+        da: "Da, spremi", da_: function(){ selfP.spremiIzmjenuPostojeceg(); } } });
+      this.focus("askDa");
       return;
     }
     this.create();
+  }
+  spremiIzmjenuPostojeceg(){
+    var from = this.state.from, f = this.state.f; if (!from) return; var kn = parseInt(f.kol, 10) || 1; var vz = this.viseZapis();
+    var izm = Object.assign({}, f, vz); delete izm.kol;
+    var db = this.state.db.map(function(r){ return r.sku === from.sku ? Object.assign({}, r, izm, { kol: (Number(r.kol) || 0) + kn }) : r; });
+    var r1 = db.filter(function(r){ return r.sku === from.sku; })[0];
+    this.setState({ db: db });
+    this.addToKalk({ sku: from.sku, naslov: f.naslov, autor: f.autor, izdavac: f.izdavac, godina: f.godina, stanje: f.stanje, prod: f.prod, kol: kn, tip: "količina +" + kn, c: (r1.c || 0), osobe: vz.osobe, izdavaci: vz.izdavaci, otpis: vz.otpis });
+    this.reset("Artikl " + from.sku + " " + f.naslov + " ispravljen (šifra ista), količina povećana na " + r1.kol + " · upisano u kalkulaciju " + this.state.curK + ".");
   }
   weight(){
     var f = this.state.f; var m = String(f.format||"").match(/(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)/i); var p = num(f.str);
