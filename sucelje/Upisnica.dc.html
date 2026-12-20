@@ -1172,12 +1172,12 @@ class Component extends DCLogic {
       if (izKalk) self.go("popis", null, msg);
       self.setState(Object.assign({ kalks: kalks, db: db, status: msg, kind: "info" }, { hist: self.state.hist.filter(function(h){ return h.curK !== id; }), fwd: self.state.fwd.filter(function(h){ return h.curK !== id; }) })); };
     if (!K.items.length) { obrisi(); return; }
-    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati kalkulaciju br. " + id + "?" + (nN ? " Obrisat će se i njezini novi artikli (" + nN + ")." : "") + (nK ? " Dodane količine postojećih artikala (" + nK + ") vratit će se." : ""), da: "Da, obriši", crveno: true, brisanje: true, da_: obrisi } }); this.focus("askNe"); }
+    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati kalkulaciju br. " + id + "?" + (nN ? " Obrisat će se i njezini novi artikli (" + nN + ")." : "") + (nK ? " Dodane količine postojećih artikala (" + nK + ") vratit će se." : ""), da: "Da, obriši", crveno: true, brisanje: true, da_: obrisi } }); this.focus("askDa"); }
   pitajUklanjanje(id, i){
     // Ukloni traži potvrdu (Lovro 20.12.): „Jeste li sigurni da želite obrisati stavku?”
     var self = this; var K = this.state.kalks.filter(function(k){ return k.id === id; })[0]; if (!K) return; var a = K.items[i]; if (!a) return;
     var rb = K.items.length - i;
-    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati stavku " + rb + ". „" + a.naslov + "”?", da: "Da, obriši", crveno: true, brisanje: true, da_: function(){ self.ukloniStavku(id, i); } } }); this.focus("askNe"); }
+    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati stavku " + rb + ". „" + a.naslov + "”?", da: "Da, obriši", crveno: true, brisanje: true, da_: function(){ self.ukloniStavku(id, i); } } }); this.focus("askDa"); }
   ukloniStavku(id, i){
     // „Ukloni” u otvorenoj kalkulaciji (Lovro 17.12., opcija A): novi artikl briše se iz baze, „količina +N” vraća zalihu.
     var st = this.state; var K = st.kalks.filter(function(k){ return k.id === id; })[0]; if (!K) return; var a = K.items[i]; if (!a) return;
@@ -1856,8 +1856,8 @@ class Component extends DCLogic {
       toggleCrop: function(){ self.setState({ crop: !self.state.crop }); },
       onRootKey: function(e){
         if (self.state.ask) {
-          // Kod brisanja (Lovro 20.12.) Enter znači NE: briše se samo klikom na „Da, obriši”.
-          if (e.key === "Enter") { e.preventDefault(); if (self.state.ask.brisanje) self.askNe(); else self.askDa(); }
+          // Lovro 20.12.: i kod brisanja Enter = Da, Esc = Ne.
+          if (e.key === "Enter") { e.preventDefault(); self.askDa(); }
           else if (e.key === "Escape") { e.preventDefault(); self.setState({ ask: null }); } // Esc = odustani (bez radnje)
           return;
         }
