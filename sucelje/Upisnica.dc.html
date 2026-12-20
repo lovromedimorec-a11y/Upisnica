@@ -200,6 +200,9 @@ body:has(.root.lt){background:#f5f3ee}
 .btn.xs{height:30px;padding:0 10px;font-size:12px}
 .btn.red{background:var(--k45);border-color:#b91c1c;color:#fee2e2}
 .btn.red:hover{background:#991b1b}
+.btn.del{background:transparent;border-color:transparent;color:var(--k26);font-size:13px}
+.btn.del.x{font-size:18px;line-height:1}
+.btn.del:hover{background:var(--k45);border-color:#b91c1c;color:#fee2e2}
 .btn.grn{background:#15803d;border-color:#16a34a;color:#fff}
 .btn.grn:hover{background:#166534}
 .arow.ed{cursor:pointer;user-select:none}
@@ -837,6 +840,9 @@ body:has(.root.lt){background:#f5f3ee}
             </label>
           <span class="{{ kChipCls }}">{{ kStatus }}</span>
           <sc-if value="{{ kMine }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ kOpenDel }}" hint-placeholder-val="{{ false }}">
+              <button class="btn xs del" tabIndex="-1" onClick="{{ delKalk }}" title="Obriši kalkulaciju (uz potvrdu)">Obriši kalkulaciju</button>
+            </sc-if>
             <span style="font-size: 13px; color: var(--k26);">Dvoklik na artikl otvara ga za uređivanje</span>
           </sc-if>
           <span style="flex: 1 1 auto;"></span>
@@ -844,9 +850,6 @@ body:has(.root.lt){background:#f5f3ee}
             <button class="btn pri" onClick="{{ goUpis }}">+ Upiši knjigu</button>
             <sc-if value="{{ kHasItems }}" hint-placeholder-val="{{ true }}">
               <button class="btn grn" onClick="{{ finishKalk }}">Završi kalkulaciju</button>
-            </sc-if>
-            <sc-if value="{{ kOpenDel }}" hint-placeholder-val="{{ false }}">
-              <button class="btn red" onClick="{{ delKalk }}">Obriši kalkulaciju</button>
             </sc-if>
           </sc-if>
         </div>
@@ -864,7 +867,7 @@ body:has(.root.lt){background:#f5f3ee}
             <span><span class="{{ a.tagCls }}">{{ a.tip }}</span></span>
             <span style="display: flex; gap: 6px; justify-content: flex-end;">
               <sc-if value="{{ a.canEdit }}" hint-placeholder-val="{{ true }}">
-                <button class="btn xs red" onClick="{{ a.remove }}" onDoubleClick="{{ a.stop }}">Ukloni</button>
+                <button class="btn xs del x" tabIndex="-1" onClick="{{ a.remove }}" onDoubleClick="{{ a.stop }}" title="Ukloni stavku (uz potvrdu)" aria-label="Ukloni stavku">×</button>
               </sc-if>
             </span>
           </div>
@@ -898,7 +901,7 @@ body:has(.root.lt){background:#f5f3ee}
       <div role="alertdialog" aria-label="Potvrda" style="width: 460px; max-width: 90vw; box-sizing: border-box; padding: 24px; border-radius: 14px; background: var(--k4); border: 1px solid var(--k14); box-shadow: 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px;">
         <div style="font-size: 16px; line-height: 1.5; font-weight: 600;">{{ askTekst }}</div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
-          <button class="btn" onClick="{{ askNe }}">{{ askNeTxt }}</button>
+          <button class="btn" ref="{{ refAskNe }}" onClick="{{ askNe }}">{{ askNeTxt }}</button>
           <button class="{{ askDaCls }}" ref="{{ refAskDa }}" onClick="{{ askDa }}">{{ askDaTxt }}</button>
         </div>
       </div>
@@ -1143,12 +1146,12 @@ class Component extends DCLogic {
       if (izKalk) self.go("popis", null, msg);
       self.setState(Object.assign({ kalks: kalks, db: db, status: msg, kind: "info" }, izKalk ? { hist: [], fwd: [] } : {})); };
     if (!K.items.length) { obrisi(); return; }
-    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati kalkulaciju br. " + id + "?" + (nN ? " Obrisat će se i njezini novi artikli (" + nN + ")." : "") + (nK ? " Dodane količine postojećih artikala (" + nK + ") vratit će se." : ""), da: "Da, obriši", crveno: true, da_: obrisi } }); }
+    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati kalkulaciju br. " + id + "?" + (nN ? " Obrisat će se i njezini novi artikli (" + nN + ")." : "") + (nK ? " Dodane količine postojećih artikala (" + nK + ") vratit će se." : ""), da: "Da, obriši", crveno: true, brisanje: true, da_: obrisi } }); this.focus("askNe"); }
   pitajUklanjanje(id, i){
     // Ukloni traži potvrdu (Lovro 20.12.): „Jeste li sigurni da želite obrisati stavku?”
     var self = this; var K = this.state.kalks.filter(function(k){ return k.id === id; })[0]; if (!K) return; var a = K.items[i]; if (!a) return;
     var rb = K.items.length - i;
-    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati stavku " + rb + ". „" + a.naslov + "”?", da: "Da, obriši", crveno: true, da_: function(){ self.ukloniStavku(id, i); } } }); }
+    this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati stavku " + rb + ". „" + a.naslov + "”?", da: "Da, obriši", crveno: true, brisanje: true, da_: function(){ self.ukloniStavku(id, i); } } }); this.focus("askNe"); }
   ukloniStavku(id, i){
     // „Ukloni” u otvorenoj kalkulaciji (Lovro 17.12., opcija A): novi artikl briše se iz baze, „količina +N” vraća zalihu.
     var st = this.state; var K = st.kalks.filter(function(k){ return k.id === id; })[0]; if (!K) return; var a = K.items[i]; if (!a) return;
@@ -1815,7 +1818,8 @@ class Component extends DCLogic {
       toggleCrop: function(){ self.setState({ crop: !self.state.crop }); },
       onRootKey: function(e){
         if (self.state.ask) {
-          if (e.key === "Enter") { e.preventDefault(); self.askDa(); }
+          // Kod brisanja (Lovro 20.12.) Enter znači NE: briše se samo klikom na „Da, obriši”.
+          if (e.key === "Enter") { e.preventDefault(); if (self.state.ask.brisanje) self.askNe(); else self.askDa(); }
           else if (e.key === "Escape") { e.preventDefault(); self.setState({ ask: null }); } // Esc = odustani (bez radnje)
           return;
         }
@@ -1852,7 +1856,7 @@ class Component extends DCLogic {
       confirmOpen: !!st.confirm, confirmSku: st.confirm ? st.confirm.sku : "", confirmChanged: st.confirm ? st.confirm.changed : "",
       confirmYes: function(){ self.confirmYes(); },
       askOpen: !!st.ask, askTekst: st.ask ? st.ask.tekst : "", askDaTxt: st.ask ? st.ask.da : "", askNeTxt: st.ask && st.ask.ne ? st.ask.ne : "Ne", askDaCls: "btn " + (st.ask && st.ask.crveno ? "red" : "pri"),
-      askDa: function(){ self.askDa(); }, askNe: function(){ self.askNe(); }, refAskDa: function(el){ self.els.askDa = el; },
+      askDa: function(){ self.askDa(); }, askNe: function(){ self.askNe(); }, refAskDa: function(el){ self.els.askDa = el; }, refAskNe: function(el){ self.els.askNe = el; },
       missOpen: !!st.miss, missList: st.miss ? st.miss.map(function(k){ return LABEL[k]; }).join(", ") : "",
       missYes: function(){ self.missYes(); }, missNo: function(){ self.missNo(); },
       refMissYes: function(el){ self.els.missYes = el; },
