@@ -848,7 +848,7 @@ body:has(.root.lt){background:#f5f3ee}
           </sc-if>
           <span style="flex: 1 1 auto;"></span>
           <sc-if value="{{ kMine }}" hint-placeholder-val="{{ true }}">
-            <button class="btn pri" onClick="{{ goUpis }}">+ Upiši knjigu</button>
+            <button class="btn pri" onClick="{{ novaKnjiga }}">+ Upiši knjigu</button>
             <sc-if value="{{ kHasItems }}" hint-placeholder-val="{{ true }}">
               <button class="btn grn" onClick="{{ finishKalk }}">Završi kalkulaciju</button>
             </sc-if>
@@ -1903,6 +1903,12 @@ class Component extends DCLogic {
       navUnosCls: "nav-i" + (st.view !== "skener" && st.view !== "indeksi" ? " on" : ""), navIxCls: "nav-i" + (st.view === "indeksi" ? " on" : ""), goIx: function(){ self.go("indeksi", null); }, vIx: st.view === "indeksi", ix: self.ixVals(), navSkenCls: "nav-i" + (st.view === "skener" ? " on" : ""),
       vSken: st.view === "skener", sk: self.skenVals(),
       goKalk: function(){ self.go("kalk"); },
+      // „+ Upiši knjigu” uvijek otvara praznu Upisnicu (Lovro 20.12.): ako je otvoren stari artikl za ispravak, zatvara se; s nespremljenim promjenama najprije pita.
+      novaKnjiga: function(){ var k = self.kalk(); if (!k) return; if (k.status !== "Otvorena") { self.setState({ status: "Kalkulacija " + k.id + " je završena. Za novi unos otvorite novu kalkulaciju.", kind: "warn" }); return; }
+        var from = self.state.from; var dalje = function(){ self.go("upis"); self.reset(""); };
+        if (!(from && from.edit)) { self.go("upis"); return; }
+        if (!self.editChanged()) { dalje(); return; }
+        self.setState({ ask: { tekst: "Artikl " + from.sku + " ima nespremljene promjene. Jeste li sigurni da ih želite odbaciti i upisati novu knjigu?", da: "Da, odbaci", crveno: true, da_: dalje } }); self.focus("askDa"); },
       goUpis: function(){ var k = self.kalk(); if (!k) return; if (k.status !== "Otvorena") { self.setState({ status: "Kalkulacija " + k.id + " je završena. Za novi unos otvorite novu kalkulaciju.", kind: "warn" }); return; } self.go("upis"); },
       newForm: st.newForm, noNewForm: !st.newForm, newDob: st.newDob,
       openNewForm: function(){ self.setState({ newForm: true }); },
