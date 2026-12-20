@@ -37,6 +37,7 @@ textarea.in{padding:10px 12px;line-height:1.45}
 .btn.sq{flex:0 0 40px;width:40px;padding:0;justify-content:center}
 .btn.sq:hover{color:var(--k38)}
 .btn.nv{width:30px;height:30px;flex:0 0 30px;padding:0;justify-content:center;background:var(--k3)}
+.btn.nv.off{opacity:.35;cursor:default}
 kbd{display:inline-block;padding:1px 5px;border-radius:4px;border:1px solid var(--k14);background:var(--k5);color:var(--k22);font:600 11px/1.3 ui-monospace,monospace}
 .st-ok{background:var(--k33);color:var(--k34);border:1px solid var(--k35)}
 .st-err{background:var(--k41);color:var(--k42);border:1px solid var(--k43)}
@@ -236,8 +237,8 @@ body:has(.root.lt){background:#f5f3ee}
   <nav class="side-nav" aria-label="Glavni izbornik" style="flex: 0 0 200px; box-sizing: border-box; padding: 16px 10px; background: var(--k1); border-right: 1px solid var(--k7); display: flex; flex-direction: column; gap: 2px;">
     <div style="display: flex; align-items: center; gap: 4px; padding: 0 0 14px 10px;">
       <div style="font-size: 20px; font-weight: 700; margin-right: auto; white-space: nowrap;">Knjiga.hr</div>
-      <button class="btn nv" tabIndex="-1" onClick="{{ navBack }}" title="Natrag (Alt+←)" aria-label="Natrag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg></button>
-      <button class="btn nv" tabIndex="-1" onClick="{{ navFwd }}" title="Naprijed (Alt+→)" aria-label="Naprijed"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg></button>
+      <button class="{{ navBackCls }}" tabIndex="-1" onClick="{{ navBack }}" title="{{ navBackTit }}" aria-label="Natrag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg></button>
+      <button class="{{ navFwdCls }}" tabIndex="-1" onClick="{{ navFwd }}" title="{{ navFwdTit }}" aria-label="Naprijed"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg></button>
     </div>
     <span class="nav-i">Dashboard</span>
     <span class="nav-i">Blagajna</span>
@@ -1098,6 +1099,11 @@ class Component extends DCLogic {
   componentDidMount(){
     var self = this;
     // Kad fokus padne na body (npr. kliknuti gumb nestane iz prikaza), tipke ne stižu do korijena; prosljeđujemo ih (Esc u Indeksima, Lovro 17.12.)
+    // Natrag/Naprijed (Lovro 20.12.): Alt+← / Alt+→ i bočne tipke miša rade svugdje, i u kućicama.
+    this._navKey = function(e){ if (!e.altKey || e.ctrlKey || e.shiftKey) return; if (e.key === "ArrowLeft") { e.preventDefault(); self.back(); } else if (e.key === "ArrowRight") { e.preventDefault(); self.forward(); } };
+    this._navMis = function(e){ if (e.button === 3) { e.preventDefault(); if (e.type === "mouseup") self.back(); } else if (e.button === 4) { e.preventDefault(); if (e.type === "mouseup") self.forward(); } };
+    this._prijeIzlaska = function(e){ if (self.state.view === "upis" && self.isDirty && self.isDirty()) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", this._prijeIzlaska);
+    document.addEventListener("keydown", this._navKey, true); document.addEventListener("mousedown", this._navMis, true); document.addEventListener("mouseup", this._navMis, true);
     this._docKey = function(e){ if (e.defaultPrevented) return; var t = e.target; if (t && t !== document.body && t !== document.documentElement) return; var v = self.renderVals(); if (v && v.onRootKey) v.onRootKey(e); };
     document.addEventListener("keydown", this._docKey);
     // Izbornici prijedloga (Lovro 18.12.): strelice gore/dolje pomiču označenu stavku, a popis se pomiče za njom da ostane vidljiva.
@@ -1118,22 +1124,42 @@ class Component extends DCLogic {
     document.addEventListener("click", this._rubKlik, true);
     document.addEventListener("mousemove", this._rubMis, true);
   }
-  componentWillUnmount(){ if (this._docKey) document.removeEventListener("keydown", this._docKey); if (this._sgKey) document.removeEventListener("keydown", this._sgKey, true); if (this._rubKlik) { document.removeEventListener("click", this._rubKlik, true); document.removeEventListener("mousemove", this._rubMis, true); } }
+  componentWillUnmount(){ if (this._prijeIzlaska) window.removeEventListener("beforeunload", this._prijeIzlaska); if (this._navKey) { document.removeEventListener("keydown", this._navKey, true); document.removeEventListener("mousedown", this._navMis, true); document.removeEventListener("mouseup", this._navMis, true); } if (this._docKey) document.removeEventListener("keydown", this._docKey); if (this._sgKey) document.removeEventListener("keydown", this._sgKey, true); if (this._rubKlik) { document.removeEventListener("click", this._rubKlik, true); document.removeEventListener("mousemove", this._rubMis, true); } }
   kalk(){ var id = this.state.curK; return this.state.kalks.filter(function(k){ return k.id === id; })[0] || null; }
   go(view, curK, msg){
     var st = this.state; var cur = {view: st.view, curK: st.curK};
     var nk = (curK === undefined) ? st.curK : curK;
     if (cur.view === view && cur.curK === nk) return;
-    var upd = { view: view, curK: nk, hist: st.hist.concat([cur]), fwd: [], sug: {open:false, field:"", items:[], idx:0}, more: false }; // Lovro 18.12.: Više se zatvara pri svakoj drugoj radnji
+    // Povijest bez ponavljanja (Lovro 20.12.): isti ekran pamti se samo jednom, na mjestu zadnjeg posjeta.
+    var isti = function(a, b){ return a.view === b.view && a.curK === b.curK; }; var cilj = {view: view, curK: nk};
+    var upd = { view: view, curK: nk, hist: st.hist.filter(function(h){ return !isti(h, cur) && !isti(h, cilj); }).concat([cur]), fwd: [], sug: {open:false, field:"", items:[], idx:0}, more: false }; // Lovro 18.12.: Više se zatvara pri svakoj drugoj radnji
     if (msg) { upd.status = msg; upd.kind = "info"; } else { upd.status = ""; }
-    if (st.view === "indeksi" && view !== "indeksi") Object.assign(upd, { ixEdit: null, ixSpoji: null, ixPotvrda: null });
-    if (st.view === "skener" && view !== "skener" && st.skN) { upd.skN = null; upd.skPotvrda = false; if (this.skPromjene().length) { upd.status = "Nespremljene promjene opcija skenera su odbačene."; upd.kind = "warn"; } }
-    if (nk != null && nk !== st.curK) Object.assign(upd, { missMark: false, miss: null, f: emptyForm(), src: {}, from: null, confirm: null, undo: null, cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, mx: {}, kw: null, kwq: "", extras: {}, slot: 1, crop: false, noIsbn: false, tried: false, kq: {field:"", q:"", idx:0}, locks: {kol: true, stanje: true} });
+    Object.assign(upd, this.ciscenje(view, nk));
+    if (upd._st) { upd.status = upd._st; upd.kind = "warn"; } delete upd._st;
     this.setState(upd);
     if (view === "upis") this.focus("naslov");
   }
-  back(){ var st = this.state; if (!st.hist.length) { this.setState({ status: "Nema prethodnog prozora.", kind: "info" }); return; } var prev = st.hist[st.hist.length - 1]; this.setState({ view: prev.view, curK: prev.curK, hist: st.hist.slice(0, -1), fwd: st.fwd.concat([{view: st.view, curK: st.curK}]), status: "", sug: {open:false, field:"", items:[], idx:0} }); if (prev.view === "upis") this.focus("naslov"); }
-  forward(){ var st = this.state; if (!st.fwd.length) { this.setState({ status: "Nema sljedećeg prozora.", kind: "info" }); return; } var nx = st.fwd[st.fwd.length - 1]; this.setState({ view: nx.view, curK: nx.curK, fwd: st.fwd.slice(0, -1), hist: st.hist.concat([{view: st.view, curK: st.curK}]), status: "", sug: {open:false, field:"", items:[], idx:0} }); if (nx.view === "upis") this.focus("naslov"); }
+  // Čišćenje pri promjeni ekrana: isto za klik, Natrag i Naprijed.
+  ciscenje(view, nk){ var st = this.state; var upd = {};
+    if (st.view === "indeksi" && view !== "indeksi") Object.assign(upd, { ixEdit: null, ixSpoji: null, ixPotvrda: null });
+    if (st.view === "skener" && view !== "skener" && st.skN) { upd.skN = null; upd.skPotvrda = false; if (this.skPromjene().length) upd._st = "Nespremljene promjene opcija skenera su odbačene."; }
+    if (nk != null && nk !== st.curK) Object.assign(upd, { missMark: false, miss: null, f: emptyForm(), src: {}, from: null, confirm: null, undo: null, cover: null, ocrSken: null, cr: null, spine: null, cstart: null, cmode: null, mouse: null, mx: {}, kw: null, kwq: "", extras: {}, slot: 1, crop: false, noIsbn: false, tried: false, kq: {field:"", q:"", idx:0}, locks: {kol: true, stanje: true} });
+    return upd;
+  }
+  // Je li zapis povijesti još valjan; Upisnica završene kalkulacije postaje pregled kalkulacije.
+  navCilj(e){ if (!e) return null; if (e.curK != null) { var K = this.state.kalks.filter(function(k){ return k.id === e.curK; })[0]; if (!K) return null; if (e.view === "upis" && !(K.mine && K.status === "Otvorena")) return { view: "kalk", curK: e.curK }; } return e; }
+  navNaziv(e){ if (!e) return ""; if (e.view === "popis") return "Unos knjiga"; if (e.view === "indeksi") return "Indeksi"; if (e.view === "skener") return "Opcije skenera"; var K = this.state.kalks.filter(function(k){ return k.id === e.curK; })[0]; var n = K ? (K.naziv || ("Kalkulacija br. " + K.id)) : "Kalkulacija"; return e.view === "upis" ? "Upisnica · " + n : n; }
+  navKorak(smjer){ var st = this.state; var hist = st.hist.slice(), fwd = st.fwd.slice(); var izvor = smjer < 0 ? hist : fwd, drugi = smjer < 0 ? fwd : hist;
+    var cur = {view: st.view, curK: st.curK}; var cilj = null;
+    while (izvor.length && !cilj) { var c = this.navCilj(izvor.pop()); if (c && !(c.view === cur.view && c.curK === cur.curK)) cilj = c; }
+    if (!cilj) { this.setState({ hist: smjer < 0 ? [] : hist, fwd: smjer < 0 ? fwd : [], status: smjer < 0 ? "Nema prethodnog prozora." : "Nema sljedećeg prozora.", kind: "info" }); return; }
+    for (var q = drugi.length - 1; q >= 0; q--) if (drugi[q].view === cur.view && drugi[q].curK === cur.curK) drugi.splice(q, 1);
+    drugi.push(cur);
+    var upd = Object.assign({ view: cilj.view, curK: cilj.curK, hist: hist, fwd: fwd, status: "", sug: {open:false, field:"", items:[], idx:0}, more: false }, this.ciscenje(cilj.view, cilj.curK));
+    if (upd._st) { upd.status = upd._st; upd.kind = "warn"; } delete upd._st;
+    this.setState(upd); if (cilj.view === "upis") this.focus("naslov"); }
+  back(){ this.navKorak(-1); }
+  forward(){ this.navKorak(1); }
   // Novi artikl je nacrt dok je njegova kalkulacija otvorena (Lovro 18.12., opcija „privremen, kolege ga vide”): pravi postaje kad se kalkulacija završi.
   // Brisanje otvorene kalkulacije briše njezine nacrte (ako ih nijedna druga kalkulacija ne navodi) i vraća dodane količine.
   pitajBrisanjeKalk(id, izKalk){ var self = this; var K = this.state.kalks.filter(function(k){ return k.id === id; })[0]; if (!K || K.status !== "Otvorena") return;
@@ -1144,7 +1170,7 @@ class Component extends DCLogic {
         else if (/^količina \+/.test(String(a.tip || ""))) { var n = Number(a.kol) || 1; db = db.map(function(r){ return r.sku === a.sku ? Object.assign({}, r, { kol: Math.max(0, (Number(r.kol) || 0) - n) }) : r; }); } });
       var msg = "Kalkulacija " + id + " obrisana" + (nN ? "; obrisani njezini novi artikli (" + nN + ")" : "") + (nK ? "; vraćene dodane količine (" + nK + ")" : "") + ".";
       if (izKalk) self.go("popis", null, msg);
-      self.setState(Object.assign({ kalks: kalks, db: db, status: msg, kind: "info" }, izKalk ? { hist: [], fwd: [] } : {})); };
+      self.setState(Object.assign({ kalks: kalks, db: db, status: msg, kind: "info" }, { hist: self.state.hist.filter(function(h){ return h.curK !== id; }), fwd: self.state.fwd.filter(function(h){ return h.curK !== id; }) })); };
     if (!K.items.length) { obrisi(); return; }
     this.setState({ ask: { tekst: "Jeste li sigurni da želite obrisati kalkulaciju br. " + id + "?" + (nN ? " Obrisat će se i njezini novi artikli (" + nN + ")." : "") + (nK ? " Dodane količine postojećih artikala (" + nK + ") vratit će se." : ""), da: "Da, obriši", crveno: true, brisanje: true, da_: obrisi } }); this.focus("askNe"); }
   pitajUklanjanje(id, i){
@@ -1899,6 +1925,8 @@ class Component extends DCLogic {
         self.setState({ pendAut: PA, autoriNovi: (self.state.autoriNovi || []).concat(add), pendIzd: PI, izdNovi: (self.state.izdNovi || []).concat(addI) }); self.setState({ kalks: self.state.kalks.map(function(k){ return k.id === id ? Object.assign({}, k, {status: "Završena"}) : k; }), status: "Kalkulacija " + id + " završena.", kind: "ok" }); },
       kItems: K ? K.items.map(function(a, i){ var ce = !!(K.mine && K.status === "Otvorena"); var dbr = self.state.db.filter(function(r){ return r.sku === a.sku; })[0] || {}; return Object.assign({}, a, { prod: money(a.prod), kolN: a.kol || 1, multi: (a.kol || 1) > 1, rb: K.items.length - i, izd: a.izdavac || dbr.izdavac || "—", god: a.godina || dbr.godina || "", rowCls: "arow" + (ce ? " ed" : ""), hint: ce ? "Dvoklik za uređivanje" : "", stop: function(e){ if (e && e.stopPropagation) e.stopPropagation(); }, ini: initials(a.autor), thCls: "th sm c" + (a.c || 0), tagCls: "tag " + (a.tip === "novi artikl" ? "ext" : "baza"), canEdit: !!(K.mine && K.status === "Otvorena"), edit: function(){ if (!ce) return; self.editSku(a.sku, i); }, remove: function(){ self.pitajUklanjanje(K.id, i); } }); }) : [],
       navBack: function(){ self.back(); },
+      navBackTit: st.hist.length ? "Natrag: " + self.navNaziv(self.navCilj(st.hist[st.hist.length - 1])) + " (Alt+←)" : "Natrag (Alt+←)", navFwdTit: st.fwd.length ? "Naprijed: " + self.navNaziv(self.navCilj(st.fwd[st.fwd.length - 1])) + " (Alt+→)" : "Naprijed (Alt+→)",
+      navBackCls: "btn nv" + (st.hist.length ? "" : " off"), navFwdCls: "btn nv" + (st.fwd.length ? "" : " off"),
       navFwd: function(){ self.forward(); },
       navReload: function(){ var g = self.state.f; var dirty = !!(g.isbn || g.naslov || g.prod); if (dirty && !self.state.reloadAsk) { self.setState({ reloadAsk: true, status: "Ima nespremljenih podataka. Kliknite Osvježi još jednom za potvrdu (podaci će se izgubiti).", kind: "warn" }); return; } self.setState({ reloadAsk: false }); self.reset("Stranica osvježena."); },
       refIsbn: function(el){ self.els.isbn = el; },
