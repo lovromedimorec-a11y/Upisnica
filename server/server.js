@@ -10,7 +10,7 @@ const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
 const { traziIsbn, traziIzdanja, preuzmiNaslovnicu } = require("./isbn");
 const { predloziKategoriju } = require("./kategorija");
-const { simuliraniSken, trajanje } = require("./simulacija");
+const { simuliraniSken } = require("./simulacija");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 
@@ -117,26 +117,16 @@ let skeniranjeUTijeku = false, trenutniSken = null;
 // Esc tijekom skeniranja: prekida skeniranje bez slike (WIA ne predaje djelomičnu sliku).
 function prekiniSken() { if (trenutniSken) { trenutniSken.prekinut = true; trenutniSken.kill(); return true; } return false; }
 // Simulirani skener (Lovro 20.12.): kad skener nije priključen ili aplikacija ne radi na Windowsima,
-// Upisnica sama „skenira” (server/simulacija.js), s trajanjem kao pravi skener; Esc prekida jednako.
+// Upisnica sama „skenira” (server/simulacija.js); animaciju od 3 s (Lovro 20.12.) prikazuje preglednik, Esc je prekida.
 const simTekstovi = new Map(); // sken stražnje korice → njegov tekst (OCR izvan Windowsa)
 function simuliraj(dpi, sirina, visina, podaci) {
-  return new Promise((ok, ne) => {
-    if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
-    skeniranjeUTijeku = true;
-    const p = postavkeSkenera();
-    const r = simuliraniSken({ dpi, sirina, visina, okret: okretSkena(), zrcalo: !!p.zrcalo, podaci: podaci || {} });
-    const ime = "sim-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".svg";
-    const sek = trajanje(dpi, visina);
-    console.log("SIMULACIJA skenera (skener nije spojen): " + ((podaci && podaci.vrsta) || "sken") + " na " + dpi + " DPI, " + sek.toFixed(1) + " s…");
-    const kraj = () => { skeniranjeUTijeku = false; trenutniSken = null; };
-    const t = setTimeout(() => {
-      kraj();
-      fs.writeFileSync(path.join(SKENOVI, ime), r.svg);
-      if (r.tekst) simTekstovi.set("/skenovi/" + ime, r.tekst);
-      ok({ url: "/skenovi/" + ime, w: r.w, h: r.h, dpi, sim: true });
-    }, sek * 1000);
-    trenutniSken = { kill() { clearTimeout(t); kraj(); console.log("Simulirano skeniranje prekinuto (Esc)."); ne(Object.assign(new Error("Skeniranje prekinuto."), { prekinuto: true })); } };
-  });
+  const p = postavkeSkenera();
+  const r = simuliraniSken({ dpi, sirina, visina, okret: okretSkena(), zrcalo: !!p.zrcalo, podaci: podaci || {} });
+  const ime = "sim-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".svg";
+  console.log("SIMULACIJA skenera (skener nije spojen): " + ((podaci && podaci.vrsta) || "sken") + " na " + dpi + " DPI.");
+  fs.writeFileSync(path.join(SKENOVI, ime), r.svg);
+  if (r.tekst) simTekstovi.set("/skenovi/" + ime, r.tekst);
+  return Promise.resolve({ url: "/skenovi/" + ime, w: r.w, h: r.h, dpi, sim: true, prikaz: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(r.prikaz) });
 }
 function skeniraj(dpi, sirina, visina, sivo, podaci) {
   if (process.platform !== "win32") return simuliraj(dpi, sirina, visina, podaci);

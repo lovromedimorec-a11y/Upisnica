@@ -1,5 +1,6 @@
 // Simulirani skener (Lovro 20.12.): kad skener nije priključen (ili aplikacija ne radi na Windowsima),
 // Upisnica sama „skenira” — vraća sliku stakla s nacrtanom knjigom, kakvu bi vratio pravi skener.
+// Preglednik zatim 3 sekunde prikazuje animaciju skeniranja (public/app.js, animacijaSkena).
 // Slika je SVG istih dimenzija u točkama kao pravi sken (DPI, površina), s knjigom u kutu stakla
 // prema Opcijama skenera (okret, zrcaljenje), pa rez, hrbat, okret, skenovi 2–5, OCR i spremanje
 // rade jednako kao s pravim skenerom. Na svakoj slici piše „SIMULACIJA”, da se ne zamijeni za pravi sken.
@@ -103,14 +104,9 @@ function simuliraniSken({ dpi, sirina, visina, okret = 0, zrcalo = false, podaci
   const tf = `translate(${rw / 2} ${rh / 2}) rotate(${-okret}) scale(${zrcalo ? -1 : 1} 1) translate(${-dw / 2} ${-dh / 2})`;
   const w = Math.round(rw / 2.54 * dpi), h = Math.round(rh / 2.54 * dpi);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${rw} ${rh}" font-family="Segoe UI, Arial, sans-serif"><g transform="${tf}">${staklo}</g></svg>`;
-  return { svg, w, h, tekst: vrsta === "ocr" ? opisKorice(podaci.naslov, podaci.autor).join("\n\n") : "" };
+  // Isti prizor kako ga djelatnik vidi (nakon okreta), za animaciju skeniranja u pregledniku.
+  const prikaz = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dw} ${dh}" preserveAspectRatio="none" font-family="Segoe UI, Arial, sans-serif">${staklo}</svg>`;
+  return { svg, w, h, prikaz, tekst: vrsta === "ocr" ? opisKorice(podaci.naslov, podaci.autor).join("\n\n") : "" };
 }
 
-// Trajanje kao kod pravog skenera (sekunde za cijelo staklo; kraća površina = kraći prolaz).
-function trajanje(dpi, visina) {
-  const puno = { 75: 6, 150: 9, 300: 15, 600: 30 }[dpi] || 9;
-  const v = visina > 0 ? Math.min(visina, STAKLO_V) : STAKLO_V;
-  return 1.5 + puno * (0.25 + 0.75 * v / STAKLO_V);
-}
-
-module.exports = { simuliraniSken, trajanje };
+module.exports = { simuliraniSken };

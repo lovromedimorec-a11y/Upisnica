@@ -27,7 +27,7 @@ Zadano je aplikacija dostupna samo na računalu na kojem radi. Da je otvore i dr
 
 ### Rad bez skenera (simulacija)
 
-Kad skener nije priključen, ili aplikacija ne radi na Windowsima, Upisnica sama simulira skener. „Sken” je slika stakla s nacrtanom knjigom (naslov i autor iz Upisnice, format ako je upisan), u kutu prema postavci okreta. Traje otprilike koliko i pravi sken, a Esc ga prekida. Rez, hrbat, format, skenovi 2–5, OCR i spremanje rade jednako kao s pravim skenerom. Stražnja korica za OCR ima otisnut tekst: na Windowsima ga čita pravi Windows OCR, a na drugim sustavima vraća se taj tekst. Na svakoj simuliranoj slici piše SIMULACIJA, a u prozoru servera piše „SIMULACIJA skenera”. Čim se pravi skener priključi, skenira se njime. Kod je u `server/simulacija.js`.
+Kad skener nije priključen, ili aplikacija ne radi na Windowsima, Upisnica sama simulira skener. „Sken” je slika stakla s nacrtanom knjigom (naslov i autor iz Upisnice, format ako je upisan), u kutu prema postavci okreta. Preko okvira Skener 3 sekunde teče animacija skeniranja, a Esc je prekida. Rez, hrbat, format, skenovi 2–5, OCR i spremanje rade jednako kao s pravim skenerom. Stražnja korica za OCR ima otisnut tekst: na Windowsima ga čita pravi Windows OCR, a na drugim sustavima vraća se taj tekst. Na svakoj simuliranoj slici piše SIMULACIJA, a u prozoru servera piše „SIMULACIJA skenera”. Čim se pravi skener priključi, skenira se njime. Kod je u `server/simulacija.js`.
 
 ### Postavka skenera
 

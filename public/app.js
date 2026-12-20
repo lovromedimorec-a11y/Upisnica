@@ -123,6 +123,35 @@ async function prepoznajTekst(n) {
   return zahtjev("/api/ocr", { slika: png, sken: n.url });
 }
 
+// Simulirani skener (Lovro 20.12.): kad pravi skener nije priključen, preko okvira Skener 3 sekunde
+// teče svjetlosna traka koja otkriva „skeniranu” knjigu; Esc prekida kao kod pravog skena.
+const TRAJANJE_SIMULACIJE = 3000;
+let animacija = null;
+function prekiniAnimaciju() {
+  if (!animacija) return false;
+  const a = animacija; animacija = null; clearTimeout(a.t); a.el.remove();
+  a.ne(Object.assign(new Error("Skeniranje prekinuto."), { prekinuto: true }));
+  return true;
+}
+function animacijaSkena(d, p) {
+  return new Promise((ok, ne) => {
+    let okvir = document.querySelector(".scanbox");
+    if (p && p.vrsta === "probni") { const n = [...document.querySelectorAll("span")].find(s => s.textContent.trim() === "SKENER · PROBA"); okvir = n && n.parentElement && n.parentElement.nextElementSibling; }
+    if (!okvir || !d.prikaz) return setTimeout(() => ok(d), TRAJANJE_SIMULACIJE);
+    const r = okvir.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;border-radius:6px;z-index:50;pointer-events:none;background:#d9d6cf`;
+    el.innerHTML = `<img src="${d.prikaz}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill">` +
+      `<div style="position:absolute;left:0;right:0;bottom:0;top:0;background:#0b1222;animation:simPokrov ${TRAJANJE_SIMULACIJE}ms linear forwards"></div>` +
+      `<div style="position:absolute;left:-4%;right:-4%;top:0;height:4px;margin-top:-2px;background:#c7f9ff;box-shadow:0 0 18px 6px rgba(94,234,212,.75),0 0 60px 18px rgba(94,234,212,.35);border-radius:2px;animation:simTraka ${TRAJANJE_SIMULACIJE}ms linear forwards"></div>` +
+      `<div style="position:absolute;right:8px;bottom:8px;padding:4px 8px;border-radius:6px;background:rgba(192,57,43,.9);color:#fff;font:700 11px/1 Inter,sans-serif;letter-spacing:.05em">SIMULACIJA</div>`;
+    if (!document.getElementById("sim-anim-css")) { const st = document.createElement("style"); st.id = "sim-anim-css"; st.textContent = "@keyframes simPokrov{from{top:0}to{top:100%}}@keyframes simTraka{from{top:0}to{top:100%}}"; document.head.appendChild(st); }
+    document.body.appendChild(el);
+    const a = { el, ne, t: setTimeout(() => { if (animacija === a) animacija = null; el.remove(); ok(d); }, TRAJANJE_SIMULACIJE) };
+    animacija = a;
+  });
+}
+
 // ---------- prijava ----------
 class Prijava extends Component {
   constructor(p) { super(p); this.state = { ime: p.djelatnici[0] || "", pin: "", greska: "" }; }
@@ -166,10 +195,10 @@ async function pokreni() {
   // sim: podaci za simulirani skener (kad pravi nije spojen poslužitelj crta knjigu s ovim naslovom, autorom i formatom).
   const simPodaci = p => { const u = window.upisnica, f = (u && u.state && u.state.f) || {};
     return { vrsta: (p && p.vrsta) || "naslovnica", broj: p && p.broj, naslov: f.naslov || "", autor: f.autor || "", format: f.format || "", str: f.str || "" }; };
-  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi), sim: simPodaci(p) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, zrcalo: !!d.zrcalo, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena, sim: !!d.sim }),
+  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi), sim: simPodaci(p) }, p || {})).then(d => d.sim ? animacijaSkena(d, p) : d).then(d => ({ url: d.url, okret: d.okret || 0, zrcalo: !!d.zrcalo, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena, sim: !!d.sim }),
     e => { if (/prekinuto/i.test(e.message)) e.prekinuto = true; throw e; });
   window.OBRISI_SKEN = url => zahtjev("/api/sken-obrisi", { sken: url }).catch(() => {}); // OCR tab zatvoren: privremeni sken se briše
-  window.SKENER_PREKID = () => zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); // Esc tijekom skeniranja
+  window.SKENER_PREKID = () => { if (prekiniAnimaciju()) return; zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); }; // Esc tijekom skeniranja
   const podaci = await zahtjev("/api/podaci");
   window.SKENER_POSTAVKE_POCETNE = podaci.skener; // Opcije skenera za ovo računalo (podaci/skener.json)
   window.SKENER_SPREMI = p => zahtjev("/api/skener-postavke", p);
