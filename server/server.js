@@ -10,6 +10,7 @@ const baza = require("./baza");
 const { pretvori } = require("./pretvorba");
 const { traziIsbn, traziIzdanja, preuzmiNaslovnicu } = require("./isbn");
 const { predloziKategoriju } = require("./kategorija");
+const { simuliraniSken, trajanje } = require("./simulacija");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 
@@ -115,9 +116,37 @@ function okretSkena() {
 let skeniranjeUTijeku = false, trenutniSken = null;
 // Esc tijekom skeniranja: prekida skeniranje bez slike (WIA ne predaje djelomičnu sliku).
 function prekiniSken() { if (trenutniSken) { trenutniSken.prekinut = true; trenutniSken.kill(); return true; } return false; }
-function skeniraj(dpi, sirina, visina, sivo) {
+// Simulirani skener (Lovro 20.12.): kad skener nije priključen ili aplikacija ne radi na Windowsima,
+// Upisnica sama „skenira” (server/simulacija.js), s trajanjem kao pravi skener; Esc prekida jednako.
+const simTekstovi = new Map(); // sken stražnje korice → njegov tekst (OCR izvan Windowsa)
+function simuliraj(dpi, sirina, visina, podaci) {
   return new Promise((ok, ne) => {
-    if (process.platform !== "win32") return ne(new Error("Skener radi samo kad aplikacija radi na Windowsima, na računalu na koje je skener spojen."));
+    if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
+    skeniranjeUTijeku = true;
+    const p = postavkeSkenera();
+    const r = simuliraniSken({ dpi, sirina, visina, okret: okretSkena(), zrcalo: !!p.zrcalo, podaci: podaci || {} });
+    const ime = "sim-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".svg";
+    const sek = trajanje(dpi, visina);
+    console.log("SIMULACIJA skenera (skener nije spojen): " + ((podaci && podaci.vrsta) || "sken") + " na " + dpi + " DPI, " + sek.toFixed(1) + " s…");
+    const kraj = () => { skeniranjeUTijeku = false; trenutniSken = null; };
+    const t = setTimeout(() => {
+      kraj();
+      fs.writeFileSync(path.join(SKENOVI, ime), r.svg);
+      if (r.tekst) simTekstovi.set("/skenovi/" + ime, r.tekst);
+      ok({ url: "/skenovi/" + ime, w: r.w, h: r.h, dpi, sim: true });
+    }, sek * 1000);
+    trenutniSken = { kill() { clearTimeout(t); kraj(); console.log("Simulirano skeniranje prekinuto (Esc)."); ne(Object.assign(new Error("Skeniranje prekinuto."), { prekinuto: true })); } };
+  });
+}
+function skeniraj(dpi, sirina, visina, sivo, podaci) {
+  if (process.platform !== "win32") return simuliraj(dpi, sirina, visina, podaci);
+  return skenirajWia(dpi, sirina, visina, sivo).catch(e => {
+    if (!e.prekinuto && /nije pronađen/i.test(e.message)) return simuliraj(dpi, sirina, visina, podaci);
+    throw e;
+  });
+}
+function skenirajWia(dpi, sirina, visina, sivo) {
+  return new Promise((ok, ne) => {
     if (skeniranjeUTijeku) return ne(new Error("Skeniranje je već u tijeku."));
     skeniranjeUTijeku = true;
     const osnova = Date.now() + "-" + crypto.randomBytes(4).toString("hex");
@@ -303,12 +332,14 @@ async function api(req, res, put) {
   if (req.method === "POST" && put === "/api/ocr") {
     const b = await citajJson(req);
     // Sken stražnje korice ostaje dok je OCR tab otvoren (više polja); briše se kad se tab zatvori (/api/sken-obrisi).
+    // Simulirani sken izvan Windowsa (nema Windows OCR-a): vraća se tekst nacrtan na simuliranoj korici.
+    if (process.platform !== "win32" && simTekstovi.has(String(b.sken || ""))) return posalji(res, 200, { tekst: simTekstovi.get(String(b.sken)), sim: true });
     try { return posalji(res, 200, await prepoznaj(b.slika)); }
     catch (e) { return posalji(res, 500, { greska: e.message }); }
   }
   if (req.method === "POST" && put === "/api/sken-obrisi") {
     const b = await citajJson(req);
-    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
+    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp|svg))$/.exec(String(b.sken || ""));
     if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {});
     return posalji(res, 200, { ok: true });
   }
@@ -324,7 +355,7 @@ async function api(req, res, put) {
     const broj = Number(b.broj) || 1; // 1 = naslovnica (šifra.jpg), 2–5 = dodatni skenovi (šifra-2.jpg …)
     if (![1, 2, 3, 4, 5].includes(broj)) return posalji(res, 400, { greska: "Neispravan broj skena." });
     fs.writeFileSync(path.join(mapa, sku + (broj > 1 ? "-" + broj : "") + ".jpg"), Buffer.from(m[1], "base64"));
-    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp))$/.exec(String(b.sken || ""));
+    const sken = /^\/skenovi\/([\w-]+\.(jpg|png|bmp|svg))$/.exec(String(b.sken || ""));
     if (sken) fs.rm(path.join(SKENOVI, sken[1]), { force: true }, () => {});
     return posalji(res, 200, { ok: true });
   }
@@ -338,7 +369,7 @@ async function api(req, res, put) {
     const dpi = Number(b.dpi);
     if (![75, 150, 300, 600].includes(dpi)) return posalji(res, 400, { greska: "Nepodržan DPI." });
     const cm = v => { const n = Number(v); return n > 0 && n < 60 ? Math.round(n * 10) / 10 : 0; };
-    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true), { okret: okretSkena(), zrcalo: !!postavkeSkenera().zrcalo, vremena: postavkeSkenera().vremena || {} })); }
+    try { return posalji(res, 200, Object.assign(await skeniraj(dpi, cm(b.sirina), cm(b.visina), b.sivo === true, b.sim && typeof b.sim === "object" ? b.sim : null), { okret: okretSkena(), zrcalo: !!postavkeSkenera().zrcalo, vremena: postavkeSkenera().vremena || {} })); }
     catch (e) { return posalji(res, e.prekinuto ? 409 : 500, { greska: e.message, prekinuto: !!e.prekinuto }); }
   }
   if (req.method === "POST" && put === "/api/naslovnica-izvor") {
@@ -371,9 +402,9 @@ async function api(req, res, put) {
   }
   if (req.method === "GET" && put.startsWith("/skenovi/")) {
     const ime = put.slice("/skenovi/".length);
-    const m = ime.match(/^[\w-]+\.(jpg|png|bmp)$/);
+    const m = ime.match(/^[\w-]+\.(jpg|png|bmp|svg)$/);
     if (!m) return posalji(res, 404, { greska: "Nema skena." });
-    const vrsta = { jpg: "image/jpeg", png: "image/png", bmp: "image/bmp" }[m[1]];
+    const vrsta = { jpg: "image/jpeg", png: "image/png", bmp: "image/bmp", svg: "image/svg+xml" }[m[1]];
     return fs.readFile(path.join(SKENOVI, ime), (e, d) => e ? posalji(res, 404, { greska: "Nema skena." }) : posalji(res, 200, d, vrsta));
   }
   if (req.method === "POST" && put === "/api/djelatnici") {

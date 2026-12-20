@@ -2000,7 +2000,7 @@ class Component extends DCLogic {
     var self = this;
     if (typeof window !== "undefined" && window.SKENER_UREDJAJI) {
       this.setState({ skUr: null, skUrMsg: "Tražim spojene skenere…" });
-      window.SKENER_UREDJAJI().then(function(l){ self.setState({ skUr: l, skUrMsg: l.length ? "" : "Nije pronađen nijedan skener. Provjerite je li spojen i uključen." }); if (l.length && !(self.state.skP || {}).uredjaj && !self.state.skN) self.setSk({ uredjaj: l[0].id }, true); }, function(err){ self.setState({ skUr: [], skUrMsg: err.message }); });
+      window.SKENER_UREDJAJI().then(function(l){ self.setState({ skUr: l, skUrMsg: l.length ? "" : "Nije pronađen nijedan skener. Provjerite je li spojen i uključen. Dok skener nije spojen, Upisnica simulira skeniranje (na slikama piše SIMULACIJA)." }); if (l.length && !(self.state.skP || {}).uredjaj && !self.state.skN) self.setSk({ uredjaj: l[0].id }, true); }, function(err){ self.setState({ skUr: [], skUrMsg: err.message }); });
       return;
     }
     this.setState({ skUr: [{ id: "sim-1", naziv: "Canon CanoScan LiDE 400 (simulacija)" }, { id: "sim-2", naziv: "Skener u radnji (simulacija)" }], skUrMsg: "" });
@@ -2009,7 +2009,7 @@ class Component extends DCLogic {
     var self = this; if (this.state.skPr === "radi") return;
     this.setState({ skPr: "radi" });
     if (typeof window !== "undefined" && window.SKENER) {
-      self.skeniraj(75).then(function(r){ self.setState({ skPr: { url: r.url, w: r.w, h: r.h, dpi: r.dpi } }); }, function(err){ self.setState({ skPr: null, status: (err && err.message) || "Probni sken nije uspio.", kind: "warn" }); });
+      self.skeniraj(75, { vrsta: "probni" }).then(function(r){ self.setState({ skPr: { url: r.url, w: r.w, h: r.h, dpi: r.dpi } }); }, function(err){ self.setState({ skPr: null, status: (err && err.message) || "Probni sken nije uspio.", kind: "warn" }); });
       return;
     }
     // Skica: simulirani sirovi sken cijelog stakla (knjiga uz strelicu, u gornjem lijevom kutu sirove slike).
@@ -2323,7 +2323,7 @@ class Component extends DCLogic {
       var gotov = function(x){ if (self._tok !== tok) return; var xx = Object.assign({}, self.state.extras || {}); xx[n] = x; self.setState({ scan: null, extras: xx, cmode: "xcrop", cstart: null, mouse: null, slob: null, status: "Sken " + n + " gotov (" + dx + " DPI). " + uputaReza({ slot: n }, x, "stranice") + ". Gumb Izreži: rez iz kuta · Enter ili Esc: bez reza.", kind: "ok" }); };
       this.setState({ scan: "warm", extras: x0, crop: false, cmode: null, cstart: null, status: "Skeniranje (sken " + n + ") na " + dx + " DPI" + (pov ? " (puna širina, visina " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
       if (typeof window !== "undefined" && window.SKENER) {
-        self.skeniraj(dx, pov).then(function(r){
+        self.skeniraj(dx, Object.assign({ vrsta: "stranica", broj: n }, pov || {})).then(function(r){
           gotov(skenSlika(r, self.state.skP, { cr: null }));
         }, function(err){ self.setState({ scan: null, status: (err && err.prekinuto) ? "Skeniranje prekinuto." : ((err && err.message) || "Skeniranje nije uspjelo."), kind: (err && err.prekinuto) ? "info" : "warn" }); });
         return;
@@ -2338,7 +2338,7 @@ class Component extends DCLogic {
     // Pravi skener (u radećoj aplikaciji window.SKENER skenira preko poslužitelja); u skici ostaje simulacija.
     if (typeof window !== "undefined" && window.SKENER) {
       this.setState({ scan: "warm", cover: null, crop: false, cr: null, spine: null, cstart: null, cmode: null, status: "Skeniranje na " + st.dpi + " DPI…", kind: "info" });
-      self.skeniraj(st.dpi).then(function(r){
+      self.skeniraj(st.dpi, { vrsta: "naslovnica" }).then(function(r){
         if (typeof r === "string") r = { url: r };
         var cov = skenSlika(r, self.state.skP, { naslov: f.naslov || "", autor: f.autor || "", src: "skenirana na " + st.dpi + " DPI" });
         self.setState({ scan: null, cover: cov, cmode: "crop", slob: null, status: "Naslovnica skenirana na " + st.dpi + " DPI. Kliknite " + kutK(cov) + " kut korice.", kind: "ok" });
@@ -2394,7 +2394,7 @@ class Component extends DCLogic {
     var dpiO = (st.skP || {}).dpiO || "300";
     this.setState({ scan: "warm", ocr: true, ocrSken: null, slot: "O", cmode1: cm1s, cmode: null, cstart: null, mouse: null, status: "Položite stražnju koricu na skener. Skeniranje na " + dpiO + " DPI" + (pov ? " (puna širina, visina " + cm1(pov.visina) + " cm)" : "") + "… Esc: prekid.", kind: "info" });
     if (typeof window !== "undefined" && window.OCR && window.SKENER) {
-      self.skeniraj(Number(dpiO) || 300, Object.assign({ sivo: !!(st.skP || {}).sivo }, pov || {})).then(function(r){
+      self.skeniraj(Number(dpiO) || 300, Object.assign({ vrsta: "ocr", sivo: !!(st.skP || {}).sivo }, pov || {})).then(function(r){
         pokaziSken(skenSlika(r, self.state.skP, { ocr: true }));
       }, greska);
       return;

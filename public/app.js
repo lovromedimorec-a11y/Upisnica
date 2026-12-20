@@ -163,7 +163,10 @@ async function pokreni() {
   window.NASLOVNICA = n => posaljiNaslovnicu(n).catch(e => { console.error("Naslovnica:", e); banner.textContent = "Naslovnica artikla " + n.sku + " nije spremljena: " + e.message; banner.style.display = "block"; });
   window.OCR = n => prepoznajTekst(n); // označeni dio skena stražnje korice → Windows OCR na poslužitelju
   // Pravi skener preko poslužitelja (Windows WIA). p = { sirina, visina } u cm: skenira se samo ta površina od kuta knjige.
-  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, zrcalo: !!d.zrcalo, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena }),
+  // sim: podaci za simulirani skener (kad pravi nije spojen poslužitelj crta knjigu s ovim naslovom, autorom i formatom).
+  const simPodaci = p => { const u = window.upisnica, f = (u && u.state && u.state.f) || {};
+    return { vrsta: (p && p.vrsta) || "naslovnica", broj: p && p.broj, naslov: f.naslov || "", autor: f.autor || "", format: f.format || "", str: f.str || "" }; };
+  window.SKENER = (dpi, p) => zahtjev("/api/skeniraj", Object.assign({ dpi: Number(dpi), sim: simPodaci(p) }, p || {})).then(d => ({ url: d.url, okret: d.okret || 0, zrcalo: !!d.zrcalo, w: d.w, h: d.h, dpi: d.dpi, vremena: d.vremena, sim: !!d.sim }),
     e => { if (/prekinuto/i.test(e.message)) e.prekinuto = true; throw e; });
   window.OBRISI_SKEN = url => zahtjev("/api/sken-obrisi", { sken: url }).catch(() => {}); // OCR tab zatvoren: privremeni sken se briše
   window.SKENER_PREKID = () => zahtjev("/api/skeniraj-prekid", {}).catch(() => {}); // Esc tijekom skeniranja
